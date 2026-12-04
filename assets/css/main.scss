@@ -58,24 +58,18 @@ $link-color: #245c81;
 .profile-project__links { display: flex; gap: .5em; flex-wrap: wrap; }
 .profile-project--noimage { grid-template-columns: minmax(0, 1fr); }
 
-// Hovering a project image enlarges it: image and text stack, the image takes the full card width.
+// Hovering a project image enlarges it to about 60% of the card; the text stays on the right.
 @media (hover: hover) {
-  .profile-project__image img { transition: box-shadow .2s ease; }
+  .profile-project { transition: grid-template-columns .25s ease; }
   .profile-project:has(.profile-project__image:hover) {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
     .profile-project__image img {
       max-height: 75vh;
       object-fit: contain;
       object-position: center;
-      background: $background-color;
       box-shadow: 0 6px 22px rgba(36, 60, 80, .16);
-      animation: profile-project-grow .22s ease-out;
     }
   }
-}
-@keyframes profile-project-grow {
-  from { transform: scale(.6); transform-origin: top left; opacity: .6; }
-  to { transform: scale(1); transform-origin: top left; opacity: 1; }
 }
 
 .profile-experience {
