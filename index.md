@@ -7,9 +7,7 @@ classes: wide
 <span id="about-me"></span>
 I'm a second-year M.S. student in Computer Science at the [University of Illinois Urbana-Champaign](https://siebelschool.illinois.edu/). I previously earned my bachelor's degree from the [ZJU-UIUC Institute](https://zjui.intl.zju.edu.cn/en).
 
-My interests center on **Agent RL, data synthesis, and model training**. I'm particularly interested in how agents learn from long-term interactions and feedback, and how to build training data and evaluations that make their progress measurable.
-
-At Tencent, I worked on **agent memory, cost-aware model routing, and coding-agent evaluation**, with a focus on data synthesis and reliable feedback signals. My personal projects explore decision models and desktop agents, building on my earlier research in multimodal learning and visual grounding.
+My interests are **agent RL, agent memory, model routing, data synthesis, and model training and evaluation**: how agents learn from long-term interaction and feedback, and how to build the data and evaluations that make their progress measurable.
 
 ## Research Projects
 
@@ -22,8 +20,9 @@ At Tencent, I worked on **agent memory, cost-aware model routing, and coding-age
 ## Internship Experience
 {: #intern-experience }
 
-<ul class="profile-internships">
 {% for experience in site.data.experience %}
-  <li><strong>{{ experience.company }}</strong><span>{{ experience.dates }}</span></li>
+<div class="profile-experience">
+  <h3>{{ experience.company }}</h3>
+  <p class="profile-experience__meta">{{ experience.dates }}</p>
+</div>
 {% endfor %}
-</ul>
