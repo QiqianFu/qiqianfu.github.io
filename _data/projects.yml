@@ -36,6 +36,29 @@ personal:
     links:
       - label: "Workflow"
         url: "/memkit/"
+      - label: "Chat Demo"
+        url: "/memkit/demo/"
+      - label: "GitHub"
+        url: "https://github.com/QiqianFu/memkit"
+  - title: "Coin Pusher: A Physics-Driven Browser Arcade Game"
+    url: "https://qiqianfu.github.io/coin_machine/"
+    image_layout: "wide"
+    image: "/assets/images/projects/coin-machine.jpg"
+    image_alt: "Coin Pusher main menu with level cards for Volcano, Water Park and Carnival"
+    meta: "JavaScript, three.js, Rapier, Vite · 3D web game, rigid-body physics"
+    description: >-
+      A browser coin-pusher game built with three.js and the Rapier physics engine,
+      where every coin and prize ball is a real rigid body: coins pushed off the front
+      edge are won, coins that land in the basket trigger a draw, and draw balls actually
+      roll across the prize board. Six themed levels (volcano, water park, carnival,
+      treasure island, snow mountain, gold-rush canyon), each with its own mechanisms,
+      a reward-rule state machine, and a vault-jackpot finale. The physics core runs
+      headless in Node for automated tests.
+    links:
+      - label: "Play"
+        url: "https://qiqianfu.github.io/coin_machine/"
+      - label: "GitHub"
+        url: "https://github.com/QiqianFu/coin_machine"
   - title: "Qev: Qwen-Based Decision Models"
     url: "https://github.com/QiqianFu/Qev"
     image_layout: "wide"
@@ -87,3 +110,24 @@ personal:
         url: "/leetcode-agent/"
       - label: "GitHub"
         url: "https://github.com/QiqianFu/leetcode_agent"
+blog:
+  - title: "Teaching Vision-Language Models to Read Math Diagrams with RL (in Chinese)"
+    url: "/blog/vlm-diagram-rl/"
+    image_layout: "wide"
+    image: "/blog/vlm-diagram-rl/figures/fig_methods.png"
+    image_alt: "Held-out accuracy over training steps for PPO, UFT, OPSD and GRPO"
+    meta: "Dec 2026 · VLM, reinforcement learning, PPO, GRPO, reward design"
+    description: >-
+      VLMs often reason correctly on geometry problems but misread the diagram. Giving the
+      model the correct diagram facts raises accuracy by about 18 points, while answer-only
+      RL gains nearly 20 points in-distribution and nothing on another problem set. This
+      post records the attempt to reward reading the diagram correctly directly: three
+      ways to score diagram reading and their loopholes, PPO with a learned scorer
+      (21% → ~29% in 60 steps, vs. 23–25% for GRPO, UFT and OPSD), why most of the gain
+      came from the model no longer looping and finishing its answers, and how late-training
+      gibberish was traced to a slow probability drift that began early in training.
+    links:
+      - label: "Read"
+        url: "/blog/vlm-diagram-rl/"
+      - label: "Paper (PDF)"
+        url: "/blog/vlm-diagram-rl/paper.pdf"
