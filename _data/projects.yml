@@ -80,8 +80,6 @@ personal:
     links:
       - label: "Project Page"
         url: "/memkit/"
-      - label: "Demo"
-        url: "/memkit/demo/"
       - label: "GitHub"
         url: "https://github.com/QiqianFu/memkit"
   - title: "Coin Pusher: A Physics-Driven Browser Arcade Game"
@@ -98,7 +96,7 @@ personal:
       a reward-rule state machine, and a vault-jackpot finale. The physics core runs
       headless in Node for automated tests.
     links:
-      - label: "Demo"
+      - label: "Project Page"
         url: "https://qiqianfu.github.io/coin_machine/"
       - label: "GitHub"
         url: "https://github.com/QiqianFu/coin_machine"
