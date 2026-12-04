@@ -5,7 +5,6 @@
     <img src="{{ project.image | relative_url }}" alt="{{ project.image_alt | escape }}" loading="lazy">
   </a>
   <div class="profile-project__body">
-    <p class="profile-project__meta">{{ project.meta }}</p>
     {% if project.recognition %}<p class="profile-project__recognition">{{ project.recognition }}</p>{% endif %}
     <p>{{ project.description }}</p>
     <div class="profile-project__links">
