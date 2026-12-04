@@ -19,10 +19,6 @@ At Tencent, I worked on **agent memory, cost-aware model routing, and coding-age
 
 {% include project-list.html projects=site.data.projects.personal %}
 
-## Blog
-
-{% include project-list.html projects=site.data.projects.blog %}
-
 ## Internship Experience
 {: #intern-experience }
 

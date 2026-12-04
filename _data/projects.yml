@@ -17,6 +17,60 @@ research:
     links:
       - label: "Paper"
         url: "https://arxiv.org/abs/2505.23769"
+  - title: "Teaching Vision-Language Models to Read Math Diagrams with RL (in Chinese)"
+    url: "/blog/vlm-diagram-rl/"
+    meta: "Dec 2026 · VLM, reinforcement learning, PPO, GRPO, reward design"
+    description: >-
+      VLMs often reason correctly on geometry problems but misread the diagram. Giving the
+      model the correct diagram facts raises accuracy by about 18 points, while answer-only
+      RL gains nearly 20 points in-distribution and nothing on another problem set. This
+      post records the attempt to reward reading the diagram correctly directly: three
+      ways to score diagram reading and their loopholes, PPO with a learned scorer
+      (21% → ~29% in 60 steps, vs. 23–25% for GRPO, UFT and OPSD), why most of the gain
+      came from the model no longer looping and finishing its answers, and how late-training
+      gibberish was traced to a slow probability drift that began early in training.
+    links:
+      - label: "Read"
+        url: "/blog/vlm-diagram-rl/"
+      - label: "Paper (PDF)"
+        url: "/blog/vlm-diagram-rl/paper.pdf"
+  - title: "Qev: Qwen-Based Decision Models"
+    url: "https://github.com/QiqianFu/Qev"
+    image_layout: "wide"
+    image: "/assets/images/projects/qev-banner.svg"
+    image_alt: "Qev — decisions, grounded in Qwen"
+    meta: "Python, PyTorch, Qwen · Model training, distillation, data synthesis"
+    description: >-
+      Fine-tunes Qwen into a decision model that returns choices and probabilities
+      for multiple-choice, yes/no, and ordered-rating tasks. Includes shared-context
+      candidate-branch encoding, training and evaluation pipelines, synthetic training
+      data, and model releases from 0.8B to 9B, with supervised fine-tuning and
+      distillation workflows.
+    links:
+      - label: "GitHub"
+        url: "https://github.com/QiqianFu/Qev"
+      - label: "Model"
+        url: "https://huggingface.co/AustinFu/Qev-9B"
+      - label: "Dataset"
+        url: "https://huggingface.co/datasets/AustinFu/Qev-train"
+  - title: "LeetCode Agent: AI-Powered Terminal Problem-Solving CLI"
+    url: "/leetcode-agent/"
+    image_layout: "portrait"
+    image: "/leetcode-agent/img/demo1.png"
+    image_alt: "LeetCode Agent daily practice plan in the terminal"
+    meta: "Python, DeepSeek API, SQLite, prompt_toolkit, Rich · Mar 2026"
+    description: >-
+      Built a terminal CLI integrating LeetCode GraphQL API and CodeTop API, supporting
+      natural-language problem selection, contextual hints, code review, and company-targeted
+      high-frequency problem recommendations. Designed a dual-layer interaction architecture:
+      12 slash commands handle deterministic operations while only intent-requiring
+      interactions are routed to the AI Agent. Implemented a spaced-repetition scheduler
+      driven by struggle score and hint count for personalized review plans.
+    links:
+      - label: "Project"
+        url: "/leetcode-agent/"
+      - label: "GitHub"
+        url: "https://github.com/QiqianFu/leetcode_agent"
 personal:
   - title: "Yuzuha: A Role-Play Companion with Long-Term Memory"
     url: "/memkit/"
@@ -59,25 +113,6 @@ personal:
         url: "https://qiqianfu.github.io/coin_machine/"
       - label: "GitHub"
         url: "https://github.com/QiqianFu/coin_machine"
-  - title: "Qev: Qwen-Based Decision Models"
-    url: "https://github.com/QiqianFu/Qev"
-    image_layout: "wide"
-    image: "/assets/images/projects/qev-banner.svg"
-    image_alt: "Qev — decisions, grounded in Qwen"
-    meta: "Python, PyTorch, Qwen · Model training, distillation, data synthesis"
-    description: >-
-      Fine-tunes Qwen into a decision model that returns choices and probabilities
-      for multiple-choice, yes/no, and ordered-rating tasks. Includes shared-context
-      candidate-branch encoding, training and evaluation pipelines, synthetic training
-      data, and model releases from 0.8B to 9B, with supervised fine-tuning and
-      distillation workflows.
-    links:
-      - label: "GitHub"
-        url: "https://github.com/QiqianFu/Qev"
-      - label: "Model"
-        url: "https://huggingface.co/AustinFu/Qev-9B"
-      - label: "Dataset"
-        url: "https://huggingface.co/datasets/AustinFu/Qev-train"
   - title: "DSH GUI: Desktop Tools and Memory for macOS Agents"
     url: "https://github.com/QiqianFu/DSH_GUI"
     image: "/assets/images/projects/dsh-gui-settings.png"
@@ -92,39 +127,3 @@ personal:
     links:
       - label: "GitHub"
         url: "https://github.com/QiqianFu/DSH_GUI"
-  - title: "LeetCode Agent: AI-Powered Terminal Problem-Solving CLI"
-    url: "/leetcode-agent/"
-    image_layout: "portrait"
-    image: "/leetcode-agent/img/demo1.png"
-    image_alt: "LeetCode Agent daily practice plan in the terminal"
-    meta: "Python, DeepSeek API, SQLite, prompt_toolkit, Rich · Mar 2026"
-    description: >-
-      Built a terminal CLI integrating LeetCode GraphQL API and CodeTop API, supporting
-      natural-language problem selection, contextual hints, code review, and company-targeted
-      high-frequency problem recommendations. Designed a dual-layer interaction architecture:
-      12 slash commands handle deterministic operations while only intent-requiring
-      interactions are routed to the AI Agent. Implemented a spaced-repetition scheduler
-      driven by struggle score and hint count for personalized review plans.
-    links:
-      - label: "Project"
-        url: "/leetcode-agent/"
-      - label: "GitHub"
-        url: "https://github.com/QiqianFu/leetcode_agent"
-blog:
-  - title: "Teaching Vision-Language Models to Read Math Diagrams with RL (in Chinese)"
-    url: "/blog/vlm-diagram-rl/"
-    meta: "Dec 2026 · VLM, reinforcement learning, PPO, GRPO, reward design"
-    description: >-
-      VLMs often reason correctly on geometry problems but misread the diagram. Giving the
-      model the correct diagram facts raises accuracy by about 18 points, while answer-only
-      RL gains nearly 20 points in-distribution and nothing on another problem set. This
-      post records the attempt to reward reading the diagram correctly directly: three
-      ways to score diagram reading and their loopholes, PPO with a learned scorer
-      (21% → ~29% in 60 steps, vs. 23–25% for GRPO, UFT and OPSD), why most of the gain
-      came from the model no longer looping and finishing its answers, and how late-training
-      gibberish was traced to a slow probability drift that began early in training.
-    links:
-      - label: "Read"
-        url: "/blog/vlm-diagram-rl/"
-      - label: "Paper (PDF)"
-        url: "/blog/vlm-diagram-rl/paper.pdf"
