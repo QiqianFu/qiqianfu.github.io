@@ -1,9 +1,9 @@
 {% for project in include.projects %}
-<article class="profile-project profile-project--{{ project.image_layout | default: 'standard' }}">
+<article class="profile-project profile-project--{% if project.image %}{{ project.image_layout | default: 'standard' }}{% else %}noimage{% endif %}">
   <h3 class="profile-project__title"><a href="{{ project.url | relative_url }}">{{ project.title }}</a></h3>
-  <a class="profile-project__image" href="{{ project.url | relative_url }}">
+  {% if project.image %}<a class="profile-project__image" href="{{ project.url | relative_url }}">
     <img src="{{ project.image | relative_url }}" alt="{{ project.image_alt | escape }}" loading="lazy">
-  </a>
+  </a>{% endif %}
   <div class="profile-project__body">
     {% if project.recognition %}<p class="profile-project__recognition">{{ project.recognition }}</p>{% endif %}
     <p>{{ project.description }}</p>

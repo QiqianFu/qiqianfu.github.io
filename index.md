@@ -26,16 +26,8 @@ At Tencent, I worked on **agent memory, cost-aware model routing, and coding-age
 ## Internship Experience
 {: #intern-experience }
 
+<ul class="profile-internships">
 {% for experience in site.data.experience %}
-<div class="profile-experience">
-  <h3>{{ experience.company }} <span>— {{ experience.role }}</span></h3>
-  <p class="profile-experience__meta">{{ experience.location }} · {{ experience.dates }}</p>
-  {% if experience.highlights %}
-  <ul class="profile-experience__highlights">
-    {% for highlight in experience.highlights %}
-    <li><strong>{{ highlight.title }}:</strong> {{ highlight.description }}</li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-</div>
+  <li><strong>{{ experience.company }}</strong><span>{{ experience.dates }}</span></li>
 {% endfor %}
+</ul>

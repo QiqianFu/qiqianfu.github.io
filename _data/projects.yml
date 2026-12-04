@@ -113,9 +113,6 @@ personal:
 blog:
   - title: "Teaching Vision-Language Models to Read Math Diagrams with RL (in Chinese)"
     url: "/blog/vlm-diagram-rl/"
-    image_layout: "wide"
-    image: "/blog/vlm-diagram-rl/figures/fig_methods.png"
-    image_alt: "Held-out accuracy over training steps for PPO, UFT, OPSD and GRPO"
     meta: "Dec 2026 · VLM, reinforcement learning, PPO, GRPO, reward design"
     description: >-
       VLMs often reason correctly on geometry problems but misread the diagram. Giving the

@@ -56,6 +56,43 @@ $link-color: #245c81;
   .profile-project__recognition { color: #245c81; font-size: .75em; font-weight: 600; }
 }
 .profile-project__links { display: flex; gap: .5em; flex-wrap: wrap; }
+.profile-project--noimage { grid-template-columns: minmax(0, 1fr); }
+
+// Hovering a project image enlarges it: image and text stack, the image takes the full card width.
+@media (hover: hover) {
+  .profile-project__image img { transition: box-shadow .2s ease; }
+  .profile-project:has(.profile-project__image:hover) {
+    grid-template-columns: minmax(0, 1fr);
+    .profile-project__image img {
+      max-height: 75vh;
+      object-fit: contain;
+      object-position: center;
+      background: $background-color;
+      box-shadow: 0 6px 22px rgba(36, 60, 80, .16);
+      animation: profile-project-grow .22s ease-out;
+    }
+  }
+}
+@keyframes profile-project-grow {
+  from { transform: scale(.6); transform-origin: top left; opacity: .6; }
+  to { transform: scale(1); transform-origin: top left; opacity: 1; }
+}
+
+.profile-internships {
+  list-style: none;
+  margin: .75em 0 0;
+  padding: 0;
+  font-size: .85em;
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    padding: .55em 0;
+    border-bottom: 1px solid $border-color;
+  }
+  li:last-child { border-bottom: 0; }
+  span { color: $muted-text-color; white-space: nowrap; }
+}
 .profile-experience {
   h3 { font-size: .95em; margin: 0 0 .4em; }
   h3 span { font-weight: 400; }
