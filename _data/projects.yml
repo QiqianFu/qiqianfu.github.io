@@ -27,9 +27,9 @@ research:
       came from the model no longer looping and finishing its answers, and how late-training
       gibberish was traced to a slow probability drift that began early in training.
     links:
-      - label: "Read"
+      - label: "Blog"
         url: "/blog/vlm-diagram-rl/"
-      - label: "Paper (PDF)"
+      - label: "Paper"
         url: "/blog/vlm-diagram-rl/paper.pdf"
   - title: "Qev: Qwen-Based Decision Models"
     url: "https://github.com/QiqianFu/Qev"
@@ -58,7 +58,7 @@ research:
       interactions are routed to the AI Agent. Implemented a spaced-repetition scheduler
       driven by struggle score and hint count for personalized review plans.
     links:
-      - label: "Project"
+      - label: "Project Page"
         url: "/leetcode-agent/"
       - label: "GitHub"
         url: "https://github.com/QiqianFu/leetcode_agent"
@@ -78,9 +78,9 @@ personal:
       LLM only writes), and judged recall before each answer, so the character never
       fakes a memory.
     links:
-      - label: "Workflow"
+      - label: "Project Page"
         url: "/memkit/"
-      - label: "Chat Demo"
+      - label: "Demo"
         url: "/memkit/demo/"
       - label: "GitHub"
         url: "https://github.com/QiqianFu/memkit"
@@ -98,7 +98,7 @@ personal:
       a reward-rule state machine, and a vault-jackpot finale. The physics core runs
       headless in Node for automated tests.
     links:
-      - label: "Play"
+      - label: "Demo"
         url: "https://qiqianfu.github.io/coin_machine/"
       - label: "GitHub"
         url: "https://github.com/QiqianFu/coin_machine"
