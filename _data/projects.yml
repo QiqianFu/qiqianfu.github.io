@@ -1,9 +1,6 @@
 research:
   - title: "TextRegion: Text-Aligned Region Tokens from Frozen Image-Text Models"
     url: "https://arxiv.org/abs/2505.23769"
-    image_layout: "wide"
-    image: "/img/textregion.png"
-    image_alt: "TextRegion framework for text-aligned region representations"
     meta: "UIUC · Sep 2024 – Apr 2025"
     recognition: "Accepted at TMLR (J2C, top 10%)"
     description: >-
@@ -36,9 +33,6 @@ research:
         url: "/blog/vlm-diagram-rl/paper.pdf"
   - title: "Qev: Qwen-Based Decision Models"
     url: "https://github.com/QiqianFu/Qev"
-    image_layout: "wide"
-    image: "/assets/images/projects/qev-banner.svg"
-    image_alt: "Qev — decisions, grounded in Qwen"
     meta: "Python, PyTorch, Qwen · Model training, distillation, data synthesis"
     description: >-
       Fine-tunes Qwen into a decision model that returns choices and probabilities
@@ -55,9 +49,6 @@ research:
         url: "https://huggingface.co/datasets/AustinFu/Qev-train"
   - title: "LeetCode Agent: AI-Powered Terminal Problem-Solving CLI"
     url: "/leetcode-agent/"
-    image_layout: "portrait"
-    image: "/leetcode-agent/img/demo1.png"
-    image_alt: "LeetCode Agent daily practice plan in the terminal"
     meta: "Python, DeepSeek API, SQLite, prompt_toolkit, Rich · Mar 2026"
     description: >-
       Built a terminal CLI integrating LeetCode GraphQL API and CodeTop API, supporting
@@ -74,9 +65,8 @@ research:
 personal:
   - title: "Yuzuha: A Role-Play Companion with Long-Term Memory"
     url: "/memkit/"
-    image_layout: "wide"
-    image: "/assets/images/projects/yuzuha-banner.svg"
-    image_alt: "A chat reply grounded in two recalled memories"
+    image: "/assets/images/projects/yuzuha-chat.png"
+    image_alt: "Phone chat with Yuzuha: her reply is grounded in two recalled memories"
     meta: "TypeScript, OpenClaw, WeChat · Agent memory, role-play"
     description: >-
       A WeChat companion that role-plays Ukinami Yuzuha from Zenless Zone Zero and
@@ -96,7 +86,6 @@ personal:
         url: "https://github.com/QiqianFu/memkit"
   - title: "Coin Pusher: A Physics-Driven Browser Arcade Game"
     url: "https://qiqianfu.github.io/coin_machine/"
-    image_layout: "wide"
     image: "/assets/images/projects/coin-machine.jpg"
     image_alt: "Coin Pusher main menu with level cards for Volcano, Water Park and Carnival"
     meta: "JavaScript, three.js, Rapier, Vite · 3D web game, rigid-body physics"
@@ -115,8 +104,6 @@ personal:
         url: "https://github.com/QiqianFu/coin_machine"
   - title: "DSH GUI: Desktop Tools and Memory for macOS Agents"
     url: "https://github.com/QiqianFu/DSH_GUI"
-    image: "/assets/images/projects/dsh-gui-settings.png"
-    image_alt: "DSH GUI settings panel for desktop tools, vision, and memory"
     meta: "Node.js, Swift, macOS Vision, Accessibility · GUI agents"
     description: >-
       Extends DeepSeek Harness with desktop perception, actions, and persistent memory
