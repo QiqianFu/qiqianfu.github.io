@@ -6,43 +6,53 @@
   <title>广州大学附属中学 · 校园漫游</title>
   <link rel="icon" href="data:,">
   <style>
-    html, body { margin: 0; height: 100%; background: #0d0f12; overflow: hidden; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    html, body { margin: 0; height: 100%; background: #14171c; overflow: hidden; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
     #view { display: block; width: 100vw; height: 100vh; }
-    #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 14px; letter-spacing: 0.3em; color: #e8e2d0; opacity: 0.85; z-index: 3; }
+
+    /* 开场：加载时是一整屏深色；加载完变成压在画面下半部的渐变，点一下就消失，之后不再出现 */
+    #tutorial { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 6vw 9vh; box-sizing: border-box; color: #fff; background: #14171c; transition: background 0.9s ease; user-select: none; }
+    #tutorial.ready { cursor: pointer; background: linear-gradient(to top, rgba(12, 14, 18, 0.94) 0%, rgba(12, 14, 18, 0.86) 45%, rgba(12, 14, 18, 0.62) 70%, rgba(12, 14, 18, 0.3) 100%); }
+    #tutorial .eyebrow { margin: 0 0 14px; font-size: 12px; letter-spacing: 0.56em; text-indent: 0.56em; color: #e9c46a; }
+    #tutorial h1 { margin: 0; font-family: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; font-size: clamp(30px, 5vw, 58px); font-weight: 700; letter-spacing: 0.2em; text-indent: 0.2em; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45); }
+    #tutorial .rule { width: 56px; height: 2px; margin: 26px 0 30px; background: #e9c46a; }
+    #keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 46px; margin-bottom: 30px; }
+    #keys .item { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    #keys .caps { display: flex; align-items: center; gap: 5px; height: 34px; }
+    #keys .label { font-size: 13px; letter-spacing: 0.18em; text-indent: 0.18em; color: rgba(255, 255, 255, 0.72); }
+    kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px; box-sizing: border-box; font: 600 13px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #fff; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 6px; }
+    #keys .or { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+    #keys svg { height: 32px; }
+    #tutorial .note { margin: 0 0 30px; max-width: 46em; font-size: 13px; line-height: 1.9; text-align: center; color: rgba(255, 255, 255, 0.6); }
+    #status, #go { font-size: 14px; letter-spacing: 0.4em; text-indent: 0.4em; }
+    #status { color: rgba(255, 255, 255, 0.6); }
     #status.hide { display: none; }
-    #tutorial { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 12, 16, 0.55); backdrop-filter: blur(3px); cursor: pointer; z-index: 2; color: #f3efe4; }
-    #tutorial .card { text-align: center; padding: 30px 44px 26px; background: rgba(24, 26, 30, 0.82); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5); }
-    #tutorial h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; letter-spacing: 0.12em; }
-    #tutorial .sub { margin: 0 0 22px; font-size: 13px; opacity: 0.6; letter-spacing: 0.2em; }
-    #tutorial table { margin: 0 auto 20px; border-spacing: 0 9px; font-size: 15px; text-align: left; }
-    #tutorial td:first-child { padding-right: 22px; text-align: right; white-space: nowrap; }
-    kbd { display: inline-block; min-width: 20px; padding: 3px 8px; margin: 0 2px; text-align: center; font: 600 13px ui-monospace, Menlo, Consolas, monospace; color: #1b1d20; background: #ece7da; border-radius: 5px; box-shadow: 0 2px 0 #9b9585; }
-    #tutorial .note { margin: 0 0 20px; font-size: 13px; line-height: 1.8; opacity: 0.72; }
-    #tutorial .go { display: inline-block; padding: 9px 30px; font-size: 15px; letter-spacing: 0.2em; color: #1b1d20; background: #e9c46a; border-radius: 999px; }
+    #go { display: none; padding: 11px 34px; color: #1a1c20; font-weight: 600; background: #e9c46a; border-radius: 999px; animation: breathe 2.2s ease-in-out infinite; }
+    #status.hide + #go { display: block; }
+    @keyframes breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(233, 196, 106, 0.5); } 50% { box-shadow: 0 0 0 12px rgba(233, 196, 106, 0); } }
+
     #resume { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 26px; font-size: 14px; letter-spacing: 0.2em; color: #f3efe4; background: rgba(20, 22, 26, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; cursor: pointer; z-index: 2; }
     #mode { position: fixed; left: 16px; bottom: 14px; padding: 4px 12px; font-size: 12px; letter-spacing: 0.2em; color: #fff; background: rgba(0, 0, 0, 0.35); border-radius: 999px; pointer-events: none; z-index: 1; }
     #mode:empty { display: none; }
   </style>
 </head>
 <body>
-  <div id="status">加载中…</div>
   <canvas id="view"></canvas>
   <div id="mode"></div>
   <div id="resume">点击画面继续</div>
   <div id="tutorial">
-    <div class="card">
-      <h1>广州大学附属中学</h1>
-      <p class="sub">校园漫游</p>
-      <table>
-        <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>前后左右移动</td></tr>
-        <tr><td>鼠标</td><td>转动视角</td></tr>
-        <tr><td><kbd>空格</kbd></td><td>起飞 / 上升</td></tr>
-        <tr><td><kbd>左 Ctrl</kbd> 或 <kbd>C</kbd></td><td>下降</td></tr>
-        <tr><td><kbd>Esc</kbd></td><td>放开鼠标</td></tr>
-      </table>
-      <p class="note">降到一人高就算落地，变成步行；离地后飞得更快。<br>墙和楼穿不过去，校门的伸缩门关着——从保安室旁边绕，或者飞进去。</p>
-      <span class="go">点击开始</span>
+    <p class="eyebrow">校园漫游</p>
+    <h1>广州大学附属中学</h1>
+    <div class="rule"></div>
+    <div id="keys">
+      <div class="item"><div class="caps"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div class="label">移动</div></div>
+      <div class="item"><div class="caps"><svg viewBox="0 0 24 34" fill="none" stroke="#fff" stroke-width="1.4"><rect x="2" y="1" width="20" height="32" rx="10"/><line x1="12" y1="7" x2="12" y2="13" stroke-linecap="round"/></svg></div><div class="label">转动视角</div></div>
+      <div class="item"><div class="caps"><kbd>空格</kbd></div><div class="label">起飞 · 上升</div></div>
+      <div class="item"><div class="caps"><kbd>左 Ctrl</kbd><span class="or">或</span><kbd>C</kbd></div><div class="label">下降</div></div>
+      <div class="item"><div class="caps"><kbd>Esc</kbd></div><div class="label">放开鼠标</div></div>
     </div>
+    <p class="note">降到一人高就落地，变成步行；离地后飞得更快。墙和楼穿不过去。<br>校门的伸缩门关着：从保安室旁边绕进去，或者直接飞过去。</p>
+    <div id="status">加载中</div>
+    <div id="go">点击开始</div>
   </div>
   <script type="module" src="./assets/main.js"></script>
 </body>
