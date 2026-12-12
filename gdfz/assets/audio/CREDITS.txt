@@ -1,15 +1,29 @@
-assets/audio/march.mp3  —  跑操音乐 (run / march music)
+assets/audio/ — sources and licences (all redistribution-safe)
 
-Composition : "The Stars and Stripes Forever" (1896), John Philip Sousa (d. 1932) — public domain worldwide.
-Recording   : United States Marine Band, conducted by Lt. Col. Jason K. Fettig; track 53 of the album
-              "The Complete Marches of John Philip Sousa, Vol. 3 (1889-1898)" (2017).
-              Performed by US federal-government (military) musicians in the line of duty
-              -> a work of the US federal government, public domain (17 U.S.C. 105).
-Source      : https://commons.wikimedia.org/wiki/File:Sousa's_"The_Stars_and_Stripes_Forever"_-_United_States_Marine_Band_(2017).ogg
-              (Commons licence tag: Public domain; original at
-               https://www.marineband.marines.mil/Audio-Resources/The-Complete-Marches-of-John-Philip-Sousa/)
-Changes     : transcoded from 48 kHz stereo Ogg Vorbis (365 kbps, 9.4 MB) to 44.1 kHz mono MP3 64 kbps (1.7 MB);
-              metadata and cover art stripped; full 3:34 track, looped by the game.
-Note        : 《运动员进行曲》 (1971) is NOT used: the composition and all known recordings are in copyright.
+march.mp3  —  跑操音乐 fallback (run / march music)
+  Composition : "The Stars and Stripes Forever" (1896), John Philip Sousa (d. 1932) — public domain worldwide.
+  Recording   : United States Marine Band, cond. Lt. Col. Jason K. Fettig; track 53 of "The Complete Marches of
+                John Philip Sousa, Vol. 3 (1889-1898)" (2017). US federal-government work (17 U.S.C. 105) -> public domain.
+  Source      : https://commons.wikimedia.org/wiki/File:Sousa's_"The_Stars_and_Stripes_Forever"_-_United_States_Marine_Band_(2017).ogg
+                (Commons licence tag: Public domain; original at https://www.marineband.marines.mil/Audio-Resources/The-Complete-Marches-of-John-Philip-Sousa/)
+  Changes     : transcoded 48 kHz stereo Ogg Vorbis (9.4 MB) -> 44.1 kHz mono MP3 64 kbps (1.7 MB); metadata/cover stripped.
+march-user.mp3  (optional, NOT shipped)
+  If this file exists the game plays it instead of march.mp3 (e.g. your own copy of 《运动员进行曲》).
+  Do not commit / redistribute it unless you hold the rights. 《运动员进行曲》 (1971) itself is still in copyright
+  (and so are the known recordings), so it is not bundled.
 
-The bells (上课铃 / 下课铃) are synthesized in code (src/audio.js); no sampled material.
+chime-hand.mp3, chime-tube.mp3  —  上课铃 samples (sequenced into the 8-note Westminster-style melody by pitch-shifting)
+  Source      : "415061 gsb1039 clock-chime-tubebells-handbells-vibes.wav" by gsb1039 (Freesound #415061),
+                https://commons.wikimedia.org/wiki/File:415061_gsb1039_clock-chime-tubebells-handbells-vibes.wav
+  Licence     : CC0 1.0 (public domain dedication) — no attribution required.
+  Changes     : two 3.3 s segments cut out (tube bells; hand bells), mono, 44.1 kHz, faded, MP3 96 kbps.
+  (chime-hand.mp3 is the one used by default; chime-tube.mp3 is the alternative, see CHIME_URL in src/audio.js.)
+
+breakbell.mp3  —  下课铃 (old-fashioned electric ringing bell)
+  Source      : "Doorbell-old-tring.ogg" — "Sound of electrical doorbell: an old tring (my own recording, my own doorbell)",
+                https://commons.wikimedia.org/wiki/File:Doorbell-old-tring.ogg
+  Licence     : Public domain (Commons tag PD-self, released by the recorder).
+  Changes     : mono 44.1 kHz; a 1.3 s section of the steady ringing is repeated once (seam matched by correlation, 4 ms smoothing) to
+                lengthen the ring to ~5.7 s; MP3 96 kbps.
+
+If the samples cannot be loaded, src/audio.js falls back to fully synthesized bells (no sampled material).

@@ -79,9 +79,9 @@
       <div class="row"><span>贴图</span><span class="seg" data-key="tex"></span></div>
       <div class="row"><span>抗锯齿</span><span class="seg" data-key="aa"></span></div>
       <div class="row"><span>显示帧率</span><span class="seg" data-key="fps"></span></div>
-      <div class="row sep"><span>音量</span><span><input type="range" id="volSlider" min="0" max="100" value="70"><span class="volv" id="volVal">70</span> <span class="segx"><button id="muteBtn">静音 <span class="kb">V</span></button></span></span></div>
-      <div class="row"><span>铃声 · 音乐</span><span class="segx"><button id="classBtn">上课铃 <span class="kb">B</span></button><button id="breakBtn">下课铃 <span class="kb">N</span></button><button id="marchBtn">跑操音乐 <span class="kb">M</span></button></span></div>
-      <div class="row"><span>自动作息 <span class="kb">每 4 分钟一轮</span></span><span class="segx"><button id="autoBtn">开启</button></span></div>
+      <div class="row sep"><span>音量</span><span><input type="range" id="volSlider" min="0" max="100" value="70"><span class="volv" id="volVal">70</span> <span class="segx"><button id="muteBtn">静音</button></span></span></div>
+      <div class="row"><span>铃声 · 音乐</span><span class="segx"><button id="classBtn">上课铃</button><button id="breakBtn">下课铃</button><button id="marchBtn">跑操音乐</button></span></div>
+      <div class="row"><span>自动作息 <span class="kb">约每分钟随机：铃声 / 跑操</span></span><span class="segx"><button id="autoBtn">开</button></span></div>
       <div class="row"><span>时间 <span class="kb">T</span></span><span class="segx" id="todSeg"></span></div>
       <p class="hint"><span class="msg">降低画质只降分辨率与贴图，不减少模型。按 P 可随时切换预设。</span> <button class="reload">重新加载以应用抗锯齿</button></p>
     </div>
@@ -98,13 +98,10 @@
       <div class="item"><div class="caps"><kbd>左 Ctrl</kbd><span class="or">或</span><kbd>C</kbd></div><div class="label">下降</div></div>
       <div class="item"><div class="caps"><kbd>Esc</kbd></div><div class="label">放开鼠标 · 设置</div></div>
       <div class="item"><div class="caps"><kbd>P</kbd></div><div class="label">切换画质</div></div>
-      <div class="item"><div class="caps"><kbd>B</kbd><kbd>N</kbd></div><div class="label">上课铃 · 下课铃</div></div>
-      <div class="item"><div class="caps"><kbd>M</kbd></div><div class="label">跑操音乐</div></div>
-      <div class="item"><div class="caps"><kbd>V</kbd></div><div class="label">静音</div></div>
       <div class="item"><div class="caps"><kbd>T</kbd></div><div class="label">白天 · 黄昏 · 夜晚</div></div>
     </div>
     <div id="quality"><span>画质</span><span class="seg" data-key="preset"></span><span class="custom">自定义</span><button class="reload">重新加载以应用抗锯齿</button></div>
-    <p class="note">降到一人高就落地，变成步行；离地后飞得更快。墙和楼穿不过去。<br>按 M 开跑操音乐，走到操场（西北角）声音最大。<br>校门的伸缩门关着：从保安室旁边绕进去，或者直接飞过去。</p>
+    <p class="note">降到一人高就落地，变成步行；离地后飞得更快。墙和楼穿不过去。<br>Esc 面板里可以放铃声和跑操音乐；跑操音乐在操场（西北角）最响。<br>校门的伸缩门关着：从保安室旁边绕进去，或者直接飞过去。</p>
     <div id="status">加载中</div>
     <div id="go">点击开始</div>
   </div>
