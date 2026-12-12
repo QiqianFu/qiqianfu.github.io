@@ -48,8 +48,6 @@
     #panel input[type=range] { width: 150px; accent-color: #e9c46a; vertical-align: middle; }
     #panel .volv { display: inline-block; width: 2.4em; text-align: right; font-variant-numeric: tabular-nums; }
     .segx button.on .kb { color: rgba(26, 28, 32, 0.6) !important; }
-    #panel select { font: inherit; font-size: 12px; padding: 5px 10px; color: #f3efe4; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; }
-    #panel select option { color: #111; }
     #panel .kb { margin-left: 6px; font-size: 11px; color: rgba(255, 255, 255, 0.4); letter-spacing: 0.04em; }
 
     #pause { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: column; align-items: center; gap: 18px; z-index: 2; }
@@ -83,7 +81,6 @@
       <div class="row"><span>显示帧率</span><span class="seg" data-key="fps"></span></div>
       <div class="row sep"><span>音量</span><span><input type="range" id="volSlider" min="0" max="100" value="70"><span class="volv" id="volVal">70</span> <span class="segx"><button id="muteBtn">静音</button></span></span></div>
       <div class="row"><span>铃声 · 音乐</span><span class="segx"><button id="classBtn">上课铃</button><button id="breakBtn">下课铃</button><button id="marchBtn">跑操音乐</button></span></div>
-      <div class="row"><span>上课铃音色 <span class="kb">选后试听</span></span><select id="timbreSel"></select></div>
       <div class="row"><span>自动作息 <span class="kb">约每分钟随机：铃声 / 跑操</span></span><span class="segx"><button id="autoBtn">开</button></span></div>
       <div class="row"><span>时间 <span class="kb">T</span></span><span class="segx" id="todSeg"></span></div>
       <p class="hint"><span class="msg">降低画质只降分辨率与贴图，不减少模型。按 P 可随时切换预设。</span> <button class="reload">重新加载以应用抗锯齿</button></p>
