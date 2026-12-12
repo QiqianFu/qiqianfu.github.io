@@ -30,15 +30,51 @@
     #status.hide + #go { display: block; }
     @keyframes breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(233, 196, 106, 0.5); } 50% { box-shadow: 0 0 0 12px rgba(233, 196, 106, 0); } }
 
-    #resume { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 26px; font-size: 14px; letter-spacing: 0.2em; color: #f3efe4; background: rgba(20, 22, 26, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; cursor: pointer; z-index: 2; }
-    #mode { position: fixed; left: 16px; bottom: 14px; padding: 4px 12px; font-size: 12px; letter-spacing: 0.2em; color: #fff; background: rgba(0, 0, 0, 0.35); border-radius: 999px; pointer-events: none; z-index: 1; }
-    #mode:empty { display: none; }
+    /* 画质：开场页上一行不显眼的分段按钮；暂停面板里是完整的设置 */
+    #quality { display: flex; align-items: center; gap: 12px; margin: -6px 0 26px; font-size: 12px; color: rgba(255, 255, 255, 0.5); letter-spacing: 0.18em; }
+    .seg { display: inline-flex; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; overflow: hidden; }
+    .seg button { font: inherit; font-size: 12px; letter-spacing: 0.12em; padding: 5px 14px; color: rgba(255, 255, 255, 0.66); background: transparent; border: 0; border-left: 1px solid rgba(255, 255, 255, 0.18); cursor: pointer; }
+    .seg button:first-child { border-left: 0; }
+    .seg button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    .seg button.on { color: #1a1c20; background: #e9c46a; font-weight: 600; }
+    #quality .custom, #panel .custom { display: none; color: #e9c46a; }
+    .custom.show { display: inline !important; }
+    #quality .reload, #panel .reload { display: none; font: inherit; font-size: 12px; color: #e9c46a; background: none; border: 0; border-bottom: 1px solid rgba(233, 196, 106, 0.6); padding: 0; cursor: pointer; }
+    .reload.show { display: inline !important; }
+
+    #pause { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: column; align-items: center; gap: 18px; z-index: 2; }
+    #panel { box-sizing: border-box; width: min(460px, 92vw); padding: 24px 28px 20px; color: #f3efe4; background: rgba(16, 18, 22, 0.86); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 14px; user-select: none; }
+    #panel h2 { margin: 0 0 16px; font-family: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; font-size: 18px; letter-spacing: 0.4em; text-indent: 0.4em; text-align: center; color: #fff; }
+    #panel h2::after { content: ""; display: block; width: 36px; height: 2px; margin: 12px auto 0; background: #e9c46a; }
+    #panel .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; font-size: 13px; letter-spacing: 0.14em; color: rgba(255, 255, 255, 0.72); }
+    #panel .row.first { padding-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+    #panel .hint { margin: 10px 0 0; min-height: 18px; font-size: 12px; text-align: center; color: rgba(255, 255, 255, 0.5); letter-spacing: 0.06em; }
+    #resume { padding: 10px 26px; font-size: 14px; letter-spacing: 0.2em; color: #f3efe4; background: rgba(20, 22, 26, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; cursor: pointer; }
+    #resume:hover { background: rgba(40, 44, 50, 0.9); }
+    #mode { display: none; position: fixed; left: 16px; bottom: 14px; padding: 4px 12px; font-size: 12px; letter-spacing: 0.2em; color: #fff; background: rgba(0, 0, 0, 0.35); border-radius: 999px; pointer-events: none; z-index: 1; }
+    #mode.on { display: block; }
+    #mode #fps { margin-left: 10px; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.6); font-variant-numeric: tabular-nums; }
+    #mode #fps:empty { display: none; }
+    #toast { position: fixed; right: 18px; top: 16px; padding: 7px 16px; font-size: 13px; letter-spacing: 0.14em; color: #fff; background: rgba(0, 0, 0, 0.5); border-left: 2px solid #e9c46a; border-radius: 4px; opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 3; }
+    #toast.on { opacity: 1; }
   </style>
 </head>
 <body>
   <canvas id="view"></canvas>
-  <div id="mode"></div>
-  <div id="resume">点击画面继续</div>
+  <div id="mode"><span id="modeText"></span><span id="fps"></span></div>
+  <div id="toast"></div>
+  <div id="pause">
+    <div id="panel">
+      <h2>设置</h2>
+      <div class="row first"><span>画质预设 <span class="custom">· 自定义</span></span><span class="seg" data-key="preset"></span></div>
+      <div class="row"><span>分辨率</span><span class="seg" data-key="res"></span></div>
+      <div class="row"><span>贴图</span><span class="seg" data-key="tex"></span></div>
+      <div class="row"><span>抗锯齿</span><span class="seg" data-key="aa"></span></div>
+      <div class="row"><span>显示帧率</span><span class="seg" data-key="fps"></span></div>
+      <p class="hint"><span class="msg">降低画质只降分辨率与贴图，不减少模型。按 P 可随时切换预设。</span> <button class="reload">重新加载以应用抗锯齿</button></p>
+    </div>
+    <div id="resume">点击画面继续</div>
+  </div>
   <div id="tutorial">
     <p class="eyebrow">校园漫游</p>
     <h1>广州大学附属中学</h1>
@@ -48,8 +84,10 @@
       <div class="item"><div class="caps"><svg viewBox="0 0 24 34" fill="none" stroke="#fff" stroke-width="1.4"><rect x="2" y="1" width="20" height="32" rx="10"/><line x1="12" y1="7" x2="12" y2="13" stroke-linecap="round"/></svg></div><div class="label">转动视角</div></div>
       <div class="item"><div class="caps"><kbd>空格</kbd></div><div class="label">起飞 · 上升</div></div>
       <div class="item"><div class="caps"><kbd>左 Ctrl</kbd><span class="or">或</span><kbd>C</kbd></div><div class="label">下降</div></div>
-      <div class="item"><div class="caps"><kbd>Esc</kbd></div><div class="label">放开鼠标</div></div>
+      <div class="item"><div class="caps"><kbd>Esc</kbd></div><div class="label">放开鼠标 · 设置</div></div>
+      <div class="item"><div class="caps"><kbd>P</kbd></div><div class="label">切换画质</div></div>
     </div>
+    <div id="quality"><span>画质</span><span class="seg" data-key="preset"></span><span class="custom">自定义</span><button class="reload">重新加载以应用抗锯齿</button></div>
     <p class="note">降到一人高就落地，变成步行；离地后飞得更快。墙和楼穿不过去。<br>校门的伸缩门关着：从保安室旁边绕进去，或者直接飞过去。</p>
     <div id="status">加载中</div>
     <div id="go">点击开始</div>
