@@ -12,12 +12,8 @@ march-user.mp3  (optional, NOT shipped)
   Do not commit / redistribute it unless you hold the rights. 《运动员进行曲》 (1971) itself is still in copyright
   (and so are the known recordings), so it is not bundled.
 
-chime-hand.mp3, chime-tube.mp3  —  上课铃 samples (sequenced into the 8-note Westminster-style melody by pitch-shifting)
-  Source      : "415061 gsb1039 clock-chime-tubebells-handbells-vibes.wav" by gsb1039 (Freesound #415061),
-                https://commons.wikimedia.org/wiki/File:415061_gsb1039_clock-chime-tubebells-handbells-vibes.wav
-  Licence     : CC0 1.0 (public domain dedication) — no attribution required.
-  Changes     : two 3.3 s segments cut out (tube bells; hand bells), mono, 44.1 kHz, faded, MP3 96 kbps.
-  (chime-hand.mp3 is the one used by default; chime-tube.mp3 is the alternative, see CHIME_URL in src/audio.js.)
+上课铃 (class bell): fully synthesized in code (src/audio.js, TIMBRES) — no sampled material. (An earlier version used
+  pitch-shifted CC0 samples from Freesound #415061 gsb1039; removed, the files are no longer shipped.)
 
 breakbell.mp3  —  下课铃 (old-fashioned electric ringing bell)
   Source      : "Doorbell-old-tring.ogg" — "Sound of electrical doorbell: an old tring (my own recording, my own doorbell)",
@@ -26,4 +22,4 @@ breakbell.mp3  —  下课铃 (old-fashioned electric ringing bell)
   Changes     : mono 44.1 kHz; a 1.3 s section of the steady ringing is repeated once (seam matched by correlation, 4 ms smoothing) to
                 lengthen the ring to ~5.7 s; MP3 96 kbps.
 
-If the samples cannot be loaded, src/audio.js falls back to fully synthesized bells (no sampled material).
+If breakbell.mp3 cannot be loaded, src/audio.js falls back to a synthesized electric bell.
