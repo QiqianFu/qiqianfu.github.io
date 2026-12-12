@@ -1,0 +1,15 @@
+assets/audio/march.mp3  —  跑操音乐 (run / march music)
+
+Composition : "The Stars and Stripes Forever" (1896), John Philip Sousa (d. 1932) — public domain worldwide.
+Recording   : United States Marine Band, conducted by Lt. Col. Jason K. Fettig; track 53 of the album
+              "The Complete Marches of John Philip Sousa, Vol. 3 (1889-1898)" (2017).
+              Performed by US federal-government (military) musicians in the line of duty
+              -> a work of the US federal government, public domain (17 U.S.C. 105).
+Source      : https://commons.wikimedia.org/wiki/File:Sousa's_"The_Stars_and_Stripes_Forever"_-_United_States_Marine_Band_(2017).ogg
+              (Commons licence tag: Public domain; original at
+               https://www.marineband.marines.mil/Audio-Resources/The-Complete-Marches-of-John-Philip-Sousa/)
+Changes     : transcoded from 48 kHz stereo Ogg Vorbis (365 kbps, 9.4 MB) to 44.1 kHz mono MP3 64 kbps (1.7 MB);
+              metadata and cover art stripped; full 3:34 track, looped by the game.
+Note        : 《运动员进行曲》 (1971) is NOT used: the composition and all known recordings are in copyright.
+
+The bells (上课铃 / 下课铃) are synthesized in code (src/audio.js); no sampled material.
