@@ -23,3 +23,5 @@ breakbell.mp3  —  下课铃 (old-fashioned electric ringing bell)
                 lengthen the ring to ~5.7 s; MP3 96 kbps.
 
 If breakbell.mp3 cannot be loaded, src/audio.js falls back to a synthesized electric bell.
+
+march-user.m4a: provided by the site owner (2026-12-12); takes priority over march.mp3.
