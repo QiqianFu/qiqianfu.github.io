@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Middle-earth in three.js</title>
+  <meta name="description" content="Five shots from The Lord of the Rings and The Hobbit, recreated in real time with three.js. No models, no textures.">
+  <link rel="icon" href="data:,">
+  <!-- 启动页：纯 HTML/CSS，不加载 three.js 和任何场景代码。字体同各场景页（本地 Cinzel，SIL OFL 1.1） -->
+  <link rel="preload" href="./vendor/fonts/cinzel-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face { font-family: "Cinzel"; font-style: normal; font-weight: 400 900; font-display: swap; src: url("./vendor/fonts/cinzel-latin.woff2") format("woff2"); }
+    :root {
+      --gold-hi: #fff4cf; --gold: #e3b95a; --gold-mid: #c08a2c; --gold-lo: #7a4d12; --ink: #d8d4c8;
+      --serif: "Cinzel", "Trajan Pro", "Copperplate", "Big Caslon", "Hoefler Text", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: #030202; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); font: 14px/1.55 -apple-system, "PingFang SC", system-ui, sans-serif;
+      background: radial-gradient(ellipse 80% 50% at 50% 0%, #20140a 0%, #0b0705 55%, #030202 100%) no-repeat; }
+    .gold { background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 38%, var(--gold-mid) 58%, #f0d58c 76%, var(--gold-lo) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent; }
+    main { max-width: 1240px; margin: 0 auto; padding: clamp(36px, 8vh, 88px) clamp(16px, 4vw, 40px) 24px; }
+    header { text-align: center; margin-bottom: clamp(28px, 6vh, 64px); }
+    h1 { margin: 0; font: 700 clamp(28px, 5.2vw, 64px)/1.1 var(--serif); letter-spacing: 0.08em; text-transform: uppercase;
+      filter: drop-shadow(0 2px 0 rgba(40, 20, 0, 0.9)) drop-shadow(0 0 18px rgba(230, 160, 60, 0.28)); }
+    .sub { margin: 14px 0 0; font: 600 clamp(11px, 1.3vw, 15px) var(--serif); letter-spacing: 0.32em; text-transform: uppercase; color: rgba(227, 185, 90, 0.7); }
+    .rule { width: 120px; height: 1px; margin: 22px auto 0; background: linear-gradient(90deg, transparent, var(--gold-mid), transparent); }
+
+    ul { --gap: clamp(16px, 2.2vw, 28px); list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); }
+    li { flex: 0 0 calc((100% - 2 * var(--gap)) / 3); min-width: 0; }
+    @media (max-width: 1099px) { li { flex-basis: calc((100% - var(--gap)) / 2); } }
+    @media (max-width: 719px) { li { flex-basis: 100%; } }
+    .card { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; padding-bottom: 16px;
+      background: linear-gradient(180deg, rgba(30, 20, 10, 0.92), rgba(12, 8, 5, 0.95)); border: 1px solid rgba(227, 185, 90, 0.28);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s; }
+    .card:hover, .card:focus-visible { border-color: rgba(243, 217, 143, 0.85); transform: translateY(-3px); outline: none;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.6), 0 0 18px rgba(227, 185, 90, 0.18); }
+    .card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    .thumb { display: block; aspect-ratio: 2.39; overflow: hidden; background: #0b0705; border-bottom: 1px solid rgba(227, 185, 90, 0.25); }
+    .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.86) saturate(0.95); transition: filter 0.3s, transform 0.5s; }
+    .card:hover img, .card:focus-visible img { filter: none; transform: scale(1.035); }
+    .num { margin: 14px 18px 0; font: 600 11px var(--serif); letter-spacing: 0.3em; text-transform: uppercase; }
+    .name { margin: 4px 18px 0; font: 600 19px/1.3 var(--serif); letter-spacing: 0.04em; color: #efe6cf; }
+    .zh { margin: 1px 18px 0; font-size: 13px; color: rgba(227, 185, 90, 0.75); letter-spacing: 0.1em; }
+    .film { margin: 8px 18px 0; font-size: 12.5px; color: rgba(216, 212, 200, 0.55); }
+    footer { max-width: 760px; margin: clamp(36px, 7vh, 72px) auto 0; padding: 20px 0 8px; text-align: center; font-size: 12.5px; line-height: 1.8; color: rgba(216, 212, 200, 0.5);
+      border-top: 1px solid rgba(227, 185, 90, 0.15); }
+    @media (prefers-reduced-motion: reduce) { .card, .thumb img { transition: none; } .card:hover, .card:focus-visible { transform: none; } .card:hover img, .card:focus-visible img { transform: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 class="gold">Middle-earth<br>in three.js</h1>
+      <p class="sub">Five shots from the films, rebuilt in code</p>
+      <div class="rule"></div>
+    </header>
+    <ul>
+      <li><a class="card" href="./hobbiton.html">
+        <span class="thumb"><img src="./assets/scenes/hobbiton.jpg" width="960" height="402" loading="lazy" decoding="async" alt="Bag End and the hill above Hobbiton, a cart on the lane"></span>
+        <span class="num gold">Scene 1</span><span class="name">Hobbiton</span><span class="zh">霍比屯</span>
+        <span class="film">The Fellowship of the Ring</span></a></li>
+      <li><a class="card" href="./rivendell.html?scene=arrival">
+        <span class="thumb"><img src="./assets/scenes/rivendell-arrival.jpg" width="960" height="402" loading="lazy" decoding="async" alt="Travellers on a ridge above Rivendell, backlit"></span>
+        <span class="num gold">Scene 2</span><span class="name">Rivendell — Arrival</span><span class="zh">幽谷 · 初到</span>
+        <span class="film">The Hobbit: An Unexpected Journey</span></a></li>
+      <li><a class="card" href="./rivendell.html?scene=garden">
+        <span class="thumb"><img src="./assets/scenes/rivendell-garden.jpg" width="960" height="402" loading="lazy" decoding="async" alt="Bilbo on the terrace in Rivendell, a seated statue and waterfall behind"></span>
+        <span class="num gold">Scene 3</span><span class="name">Rivendell — The Garden</span><span class="zh">幽谷 · 花园</span>
+        <span class="film">The Hobbit: An Unexpected Journey</span></a></li>
+      <li><a class="card" href="./rivendell.html?scene=valley">
+        <span class="thumb"><img src="./assets/scenes/rivendell-valley.jpg" width="960" height="402" loading="lazy" decoding="async" alt="Rivendell valley with waterfalls and autumn trees"></span>
+        <span class="num gold">Scene 4</span><span class="name">Rivendell — The Valley</span><span class="zh">幽谷 · 全景</span>
+        <span class="film">The Fellowship of the Ring</span></a></li>
+      <li><a class="card" href="./white-city.html">
+        <span class="thumb"><img src="./assets/scenes/white-city.jpg" width="960" height="402" loading="lazy" decoding="async" alt="A rider on the plain before Minas Tirith"></span>
+        <span class="num gold">Scene 5</span><span class="name">Minas Tirith</span><span class="zh">白城 · 米那斯提力斯</span>
+        <span class="film">The Return of the King</span></a></li>
+    </ul>
+    <footer>Everything on screen is generated by code in real time — no external models, no textures.<br>
+      The score is original and synthesized. Click “♪ Sound” at the top right of each page to turn it on (on the Minas Tirith page, click Start).</footer>
+  </main>
+</body>
+</html>

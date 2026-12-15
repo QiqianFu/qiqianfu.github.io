@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>霍比屯</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; font: 13px/1.5 -apple-system, "PingFang SC", sans-serif; color: #e8e2d0; }
+    #view { display: block; }
+    #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); letter-spacing: 0.2em; opacity: 0.8; }
+    #hud { position: fixed; left: 14px; bottom: 12px; background: rgba(0, 0, 0, 0.42); padding: 7px 11px; border-radius: 6px; user-select: none; }
+    #hud b { color: #f0d890; font-weight: 600; }
+    #hud.hide, #status.hide { display: none; }
+    /* 左上角回到首页的选场景 */
+    #back { position: fixed; left: 14px; top: 12px; z-index: 20; padding: 6px 12px; font: 600 13px Georgia, "Times New Roman", serif; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none;
+      color: #e3b95a; background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(227, 185, 90, 0.35); border-radius: 18px; opacity: 0.55; transition: opacity 0.25s; }
+    #sound { position: fixed; right: 14px; top: 12px; z-index: 20; padding: 6px 12px; font: 600 13px Georgia, "Times New Roman", serif; letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer;
+      color: #e3b95a; background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(227, 185, 90, 0.35); border-radius: 18px; opacity: 0.55; transition: opacity 0.25s; }
+    :is(#back, #sound):is(:hover, :focus-visible) { opacity: 1; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <a id="back" href="./index.html">← Scenes</a>
+  <button type="button" id="sound" aria-pressed="false" aria-label="背景音乐" hidden>♪ Sound</button>
+  <canvas id="view"></canvas>
+  <div id="status">Loading…</div>
+  <div id="hud" class="hide"><!-- 只在 ?free（自由浏览）时显示 -->
+    <b>1</b> 袋底洞门前　<b>2</b> 村子全貌　<b>3</b> 门口近景　<b>4</b> 袋下路　<b>5</b> 俯瞰　<b>6</b> 集会场<br>
+    拖动 转视角　滚轮 远近　Shift+拖动 平移　<b>W A S D</b> 走动　<b>空格</b> 马车走 / 停　<b>H</b> 隐藏这段说明
+  </div>
+  <script type="module" src="./src/shire/page.js"></script>
+</body>
+</html>

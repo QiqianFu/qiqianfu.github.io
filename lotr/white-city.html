@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minas Tirith · 白城远眺</title>
+  <link rel="icon" href="data:,">
+  <!-- 标题界面用的字体：Cinzel（SIL OFL 1.1，许可证在 vendor/fonts/）——罗马碑刻式的大写衬线体，和电影片名的字形同一路；
+       从 Google Fonts 取了 latin 子集放在本地，页面不联网；万一加载失败退回系统衬线字体 -->
+  <link rel="preload" href="./vendor/fonts/cinzel-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face { font-family: "Cinzel"; font-style: normal; font-weight: 400 900; font-display: swap; src: url("./vendor/fonts/cinzel-latin.woff2") format("woff2"); }
+    :root {
+      --gold-hi: #fff4cf; --gold: #e3b95a; --gold-mid: #c08a2c; --gold-lo: #7a4d12;
+      --ink: #d8d4c8;
+      --serif: "Cinzel", "Trajan Pro", "Copperplate", "Big Caslon", "Hoefler Text", Georgia, serif;
+    }
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; font: 13px/1.5 -apple-system, "PingFang SC", system-ui, sans-serif; color: var(--ink); }
+    #view { display: block; }
+    #view2 { display: none; }   /* 第二个镜头（街道）的画布：切过去时由 main.js 换着显示 */
+    #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px; display: flex; gap: 12px; align-items: center; opacity: 0; transition: opacity 0.4s; background: linear-gradient(transparent, rgba(0, 0, 0, 0.6)); }
+    body.ui #bar { opacity: 1; }
+    body.titled #bar, body.titled #hud { display: none; }
+    #scrub { flex: 1; accent-color: var(--gold); cursor: pointer; }
+    .ctl { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+      background: none; color: var(--gold); cursor: pointer; opacity: 0.85; transition: opacity 0.2s, background 0.2s; }
+    .ctl:hover { opacity: 1; background: rgba(227, 185, 90, 0.12); }
+    .ctl svg { width: 20px; height: 20px; fill: currentColor; }
+    #cPlay svg { width: 22px; height: 22px; }
+    #hud { position: fixed; left: 12px; top: 52px; font: 12px ui-monospace, Menlo, monospace; color: #fff; text-shadow: 0 0 3px #000; }
+
+    /* ---------------------------------------------------------------- 金色字 */
+    .gold {
+      background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 38%, var(--gold-mid) 58%, #f0d58c 76%, var(--gold-lo) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+
+    /* ---------------------------------------------------------------- 标题界面 */
+    #title {
+      position: fixed; inset: 0; z-index: 10; overflow: hidden;
+      background: radial-gradient(ellipse 55% 60% at 70% 42%, #20140a 0%, #0b0705 55%, #030202 100%);
+      transition: opacity 1.1s ease;
+    }
+    #title.leaving { opacity: 0; pointer-events: none; }
+    #title.gone { display: none; }
+    #title .grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+      background: radial-gradient(ellipse 120% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.75) 100%); }
+
+    #ringWrap { position: absolute; right: 3vw; bottom: 0; width: min(38vw, 58vh); aspect-ratio: 1; }
+    #ringWrap::before { content: ""; position: absolute; inset: 12%; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 170, 70, 0.20) 0%, rgba(200, 110, 30, 0.08) 45%, transparent 70%); filter: blur(10px); }
+    #ring { position: relative; display: block; width: 100%; height: 100%; }
+    /* 片名：四行全大写，THE / OF THE 小，LORD / RINGS 大，整块放右上角、各行居中 */
+    #logo { position: absolute; right: 7vw; top: max(9vh, 56px); margin: 0; text-align: center; font-family: var(--serif); font-weight: 700; text-transform: uppercase;
+      line-height: 1; filter: drop-shadow(0 2px 0 rgba(40, 20, 0, 0.9)) drop-shadow(0 0 18px rgba(230, 160, 60, 0.28)); user-select: none; }
+    #logo span { display: block; }
+    #logo .small { font-size: clamp(13px, 1.55vw, 30px); letter-spacing: 0.42em; padding-left: 0.42em; margin: 0.3em 0 0.12em; }
+    #logo .big { font-size: clamp(34px, 5.6vw, 108px); letter-spacing: 0.06em; padding-left: 0.06em; }
+    #logo .small:first-child { margin-top: 0; }
+
+    #menu { position: absolute; left: 7vw; top: 50vh; bottom: 12vh; display: flex; flex-direction: column; justify-content: flex-start; gap: 2.4vh; }
+    #menu button {
+      position: relative; display: block; padding: 0.15em 0 0.15em 1.3em; border: 0; cursor: pointer; text-align: left;
+      font-family: var(--serif); font-weight: 600; font-size: clamp(18px, 2.1vw, 38px); letter-spacing: 0.16em; text-transform: uppercase;
+      opacity: 0.78; transition: opacity 0.25s, transform 0.25s;
+      filter: drop-shadow(0 1px 0 rgba(40, 20, 0, 0.9));
+    }
+    #menu button::before { content: ""; position: absolute; left: 0; top: 50%; width: 0.42em; height: 0.42em; margin-top: -0.21em;
+      transform: rotate(45deg) scale(0.4); background: var(--gold); opacity: 0; transition: opacity 0.25s, transform 0.25s; }
+    #menu button:hover, #menu button:focus-visible { opacity: 1; transform: translateX(0.25em); outline: none; }
+    #menu button:hover::before, #menu button:focus-visible::before { opacity: 1; transform: rotate(45deg) scale(1); }
+    #menu button:disabled { cursor: wait; opacity: 0.5; transform: none; }
+    #menu button:disabled::before { opacity: 0; }
+
+    /* 左上角回到启动页（标题界面上一直显示；播放时鼠标动了才和底栏一起出现） */
+    #back { position: fixed; left: 14px; top: 12px; z-index: 20; padding: 6px 12px; font: 600 13px var(--serif); letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none;
+      color: var(--gold); background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(227, 185, 90, 0.35); border-radius: 18px; opacity: 0; transition: opacity 0.4s; }
+    body.ui #back, body.titled #back, #back:focus-visible { opacity: 0.85; }
+    #back:hover { opacity: 1; }
+
+    /* ---------------------------------------------------------------- 设置 / 联系面板 */
+    .panel { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); }
+    .panel[hidden] { display: none; }
+    .card { min-width: min(460px, 86vw); padding: 28px 34px 26px; background: linear-gradient(180deg, rgba(30, 20, 10, 0.96), rgba(12, 8, 5, 0.97));
+      border: 1px solid rgba(227, 185, 90, 0.45); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.6), 0 20px 60px rgba(0, 0, 0, 0.7); font-family: var(--serif); }
+    .card h2 { margin: 0 0 18px; font-size: 22px; letter-spacing: 0.22em; text-transform: uppercase; text-align: center; font-weight: 600; }
+    .row { display: grid; grid-template-columns: 9.5em 1fr; align-items: center; gap: 12px; margin: 12px 0; }
+    .row > span { letter-spacing: 0.1em; color: rgba(227, 185, 90, 0.85); font-size: 14px; }
+    .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg button { padding: 5px 11px; font: 13px var(--serif); letter-spacing: 0.06em; color: rgba(216, 212, 200, 0.75); background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(227, 185, 90, 0.25); cursor: pointer; }
+    .seg button:hover { color: #fff; border-color: rgba(227, 185, 90, 0.6); }
+    .seg button[aria-pressed="true"] { color: #1a1006; background: linear-gradient(180deg, #f3d98f, #c9952f); border-color: #f3d98f; }
+    .note { margin: 16px 0 0; font-size: 12px; color: rgba(216, 212, 200, 0.45); text-align: center; letter-spacing: 0.05em; }
+    .close { display: block; margin: 20px auto 0; padding: 6px 26px; font: 600 14px var(--serif); letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--gold); background: none; border: 1px solid rgba(227, 185, 90, 0.5); cursor: pointer; }
+    .close:hover { background: rgba(227, 185, 90, 0.1); }
+    .contact { text-align: center; letter-spacing: 0.06em; color: rgba(216, 212, 200, 0.8); font-size: 15px; }
+
+    /* ---------------------------------------------------------------- 右上角音量 */
+    #vol { position: fixed; right: 14px; top: 12px; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 6px;
+      background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(227, 185, 90, 0.35); border-radius: 18px; opacity: 0.8; transition: opacity 0.25s; }
+    #vol:hover, #vol:focus-within { opacity: 1; }
+    #volbtn { display: flex; padding: 2px; border: 0; background: none; cursor: pointer; color: var(--gold); }
+    #volbtn svg { width: 22px; height: 22px; }
+    #volslider { width: 92px; accent-color: var(--gold); cursor: pointer; }
+    #volnum { min-width: 2ch; font: 12px var(--serif); color: rgba(227, 185, 90, 0.85); text-align: right; }
+
+    @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+      #logo { left: 0; right: 0; top: 4vh; }
+      #ringWrap { left: 0; right: 0; top: 30vh; bottom: auto; margin: 0 auto; width: min(64vw, 32vh); }
+      #menu { left: 0; right: 0; top: 64vh; bottom: auto; align-items: center; gap: 1.6vh; }
+    }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+</head>
+<body class="titled">
+  <canvas id="view"></canvas>
+  <canvas id="view2"></canvas>
+  <a id="back" href="./index.html">← Scenes</a>
+  <div id="hud"></div>
+  <div id="bar">
+    <button id="cBack" class="ctl" aria-label="后退 3 秒" title="后退 3 秒（←）"><svg viewBox="0 0 24 24"><path d="M16.5 5.2v13.6L5.6 12z"/></svg></button>
+    <button id="cPlay" class="ctl" aria-label="暂停" title="播放 / 暂停（空格）"></button>
+    <button id="cFwd" class="ctl" aria-label="前进 3 秒" title="前进 3 秒（→）"><svg viewBox="0 0 24 24"><path d="M7.5 5.2v13.6L18.4 12z"/></svg></button>
+    <input id="scrub" type="range" min="0" max="32.7" step="0.01" value="0" aria-label="进度">
+  </div>
+
+  <div id="title">
+    <h1 id="logo"><span class="small gold">The</span><span class="big gold">Lord</span><span class="small gold">of the</span><span class="big gold">Rings</span></h1>
+    <div id="ringWrap"><canvas id="ring"></canvas></div>
+    <nav id="menu">
+      <button id="mStart" class="gold" disabled>Loading…</button>
+      <button id="mSettings" class="gold">Settings</button>
+      <button id="mContact" class="gold">Contact Me</button>
+    </nav>
+    <div class="grain"></div>
+
+    <div id="pSettings" class="panel" hidden>
+      <div class="card" role="dialog" aria-label="Settings">
+        <h2 class="gold">Settings</h2>
+        <div class="row"><span>Language</span><div class="seg" data-key="lang"></div></div>
+        <div class="row"><span>Quality</span><div class="seg" data-key="quality"></div></div>
+        <div class="row"><span>Resolution</span><div class="seg" data-key="res"></div></div>
+        <p class="note">清晰度对所有场景生效（只改画面像素，不动模型），默认 720p；画质选项还没有接到画面上<br>Resolution applies to every scene (default 720p) · Quality is not applied yet</p>
+        <button class="close">Close</button>
+      </div>
+    </div>
+    <div id="pContact" class="panel" hidden>
+      <div class="card" role="dialog" aria-label="Contact">
+        <h2 class="gold">Contact Me</h2>
+        <p class="contact">联系方式待补 · Coming soon</p>
+        <button class="close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="vol">
+    <button id="volbtn" aria-label="静音 / 取消静音"></button>
+    <input id="volslider" type="range" min="0" max="100" step="1" value="50" aria-label="音量">
+    <span id="volnum">50</span>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
