@@ -1,26 +1,19 @@
-// 白城页（white-city.html）的标题界面：左侧菜单（Start / Settings / Contact Me）、右侧旋转的金戒指和金色标题、右上角音量。
-// 白城的片子载入时就在后台建好，载完 Start 才能点；点 Start 开始播放（同一个事件里开始出声）。
-// 选场景在启动页 index.html（不加载任何场景代码）；各页左上角的 ← Scenes 回到那里。
-//
-// 戒指（含发光铭文）在 src/ring.js。设置的读写和清晰度档位在 src/settings.js。
+// 启动页的片头（index.html 的 #title）：右侧旋转的金戒指和金色标题，左侧菜单（Choose a Scene / Settings / Contact Me）。
+// 只在显示片头时才由 src/launch.js 动态加载（它带进 three.js 和 ring.js）；直接打开选场景（?scenes）时完全不加载。
+// 戒指（含发光铭文）在 src/ring.js；设置的读写和清晰度档位在 src/settings.js（存 localStorage，各页共用）。
 import { createRing } from './ring.js';
 import { OPTIONS, loadSettings, saveSettings } from './settings.js';
-
-export { DEFAULTS, OPTIONS, loadSettings } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 
 /**
- * @param {{ onStart: () => void }} opts  onStart 在点白城卡片的同一个事件里同步调用（浏览器只在用户手势里允许出声）。
- * @returns {{ ready(): void, status(text: string): void, readonly active: boolean, settings: object }}
- *   ready()：白城载完了，Start 可以点了。
+ * @param {{ onChoose: () => void }} opts  点 Choose a Scene 时调用（由启动页切到选场景界面）
+ * @returns {{ show(): void, hide(): void, readonly active: boolean }}
+ *   show()：显示片头并让戒指转起来；hide()：停掉戒指、释放它的 WebGL 上下文（选场景界面不需要它）。
  */
-export function createTitle({ onStart }) {
-  const root = $('title'), startBtn = $('mStart');
+export function createTitle({ onChoose }) {
   const settings = loadSettings();
-  let active = true, ready = false;
-  const ring = createRing($('ring'));
-  window.titleRing = ring;   // 调试：titleRing.still(秒) 返回戒指那一刻的 PNG
+  let ring = null, active = false;
 
   // ---------------------------------------------------------------- 面板
   const panels = [$('pSettings'), $('pContact')];
@@ -44,58 +37,22 @@ export function createTitle({ onStart }) {
     paint();
   }
 
-  // 白城：在本页播放
-  const play = () => {
-    active = false;
-    closeAll();
-    onStart();
-    document.body.classList.remove('titled');
-    root.classList.add('leaving');
-    setTimeout(() => { root.classList.add('gone'); ring.dispose(); }, 1200);
-  };
-
   window.addEventListener('keydown', (e) => {
-    if (!active || e.code !== 'Escape') return;
-    if (panels.some((p) => !p.hidden)) closeAll();
+    if (active && e.code === 'Escape' && panels.some((p) => !p.hidden)) closeAll();
   });
-
-  startBtn.addEventListener('click', () => { if (active && ready) play(); });
+  $('mStart').addEventListener('click', () => { if (active) onChoose(); });
 
   return {
-    ready() { ready = true; startBtn.disabled = false; startBtn.textContent = 'Start'; startBtn.focus({ preventScroll: true }); },
-    status(text) { if (!ready) startBtn.textContent = text; },
+    show() {
+      active = true;
+      const c = document.createElement('canvas'); c.id = 'ring'; $('ringWrap').replaceChildren(c);   // 每次换一块新画布（旧的上下文已随 dispose 释放）
+      ring = createRing(c);
+      window.titleRing = ring;   // 调试：titleRing.still(秒) 返回戒指那一刻的 PNG
+    },
+    hide() {
+      active = false; closeAll();
+      if (ring) { ring.dispose(); ring = null; }
+    },
     get active() { return active; },
-    settings,
-  };
-}
-
-/**
- * 右上角音量：喇叭按钮（点一下静音 / 取消）+ 0–100 的滑条，默认 50。
- * @param {(v: number, muted: boolean) => void} apply  音量变化时调用（v 取 0–1）
- */
-export function createVolume(apply, initial = 50) {
-  const btn = $('volbtn'), slider = $('volslider'), num = $('volnum');
-  let muted = false;
-  slider.value = String(initial);
-  const icon = (off) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" fill-opacity="0.25"/>
-      ${off ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'
-        : '<path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/>'}</svg>`;
-  const paint = () => {
-    const v = +slider.value;
-    num.textContent = String(v);
-    btn.innerHTML = icon(muted || v === 0);
-    btn.setAttribute('aria-pressed', String(muted));
-    apply(v / 100, muted);
-  };
-  btn.addEventListener('click', (e) => { e.stopPropagation(); muted = !muted; paint(); });
-  slider.addEventListener('input', () => { if (muted && +slider.value > 0) muted = false; paint(); });
-  // 滑条上的方向键不要传给镜头的逐帧控制
-  slider.addEventListener('keydown', (e) => e.stopPropagation());
-  paint();
-  return {
-    toggleMute() { muted = !muted; paint(); },
-    get volume() { return +slider.value / 100; },
-    get muted() { return muted; },
   };
 }

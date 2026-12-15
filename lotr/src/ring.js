@@ -332,11 +332,15 @@ export function createRing(canvas) {
   tilt.add(band); spin.add(tilt); scene.add(spin);
   const key = new THREE.DirectionalLight(0xfff4e6, 1.4); key.position.set(-3, 5, 6); scene.add(key);
 
+  // prefers-reduced-motion：不转，只画一帧静止的戒指（尺寸变了再补画）
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let posed = null;
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
+    if (still && posed) posed(2.6);
   };
   const ro = new ResizeObserver(resize); ro.observe(canvas); resize();
 
@@ -353,12 +357,13 @@ export function createRing(canvas) {
     gold.emissiveIntensity = 1.35 + 0.35 * Math.sin(t * 1.3) + 0.12 * Math.sin(t * 5.1 + 1.7) * Math.sin(t * 3.3);
     renderer.render(scene, camera);
   };
+  posed = pose;
   const frame = (now) => {
     if (!alive) return;
     pose((now - t0) / 1000);
     raf = requestAnimationFrame(frame);
   };
-  raf = requestAnimationFrame(frame);
+  if (still) pose(2.6); else raf = requestAnimationFrame(frame);
 
   return {
     inscription: ins,

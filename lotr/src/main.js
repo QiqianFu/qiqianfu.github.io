@@ -1,4 +1,4 @@
-// 启动页面、搭建场景、镜头时间线、每一帧的渲染顺序。
+// 搭建白城场景（white-city.html）、镜头时间线、每一帧的渲染顺序。片头和选场景在启动页 index.html（src/launch.js），这里没有。
 //
 // 整条片子是两个镜头硬切：0 – 25 秒远景（这个文件里的 shot()），25 – 32.7 秒街道穿行（src/street/street-shot.js），
 // 时间表在 src/timeline.js 的 SEQ。两个镜头各有自己的画布和渲染器（#view 与 #view2，光照管线不同），
@@ -18,7 +18,6 @@ import { Rider, RIDER_LAYER } from './rider.js';
 import { T, SEQ } from './timeline.js';
 import { ride, STRIDE } from './motion.js';
 import { makeSky, Post } from './atmosphere.js';
-import { createTitle, createVolume } from './title.js';
 import { resolutionCap, onSettingsChange } from './settings.js';
 import { createStreetShot } from './street/street-shot.js';
 
@@ -31,15 +30,16 @@ const $ = (id) => document.getElementById(id);
 
 async function main() {
   const canvas = $('view'), canvas2 = $('view2');
-  // 标题界面：载入时就显示（戒指在转），Start 载完才能点。带 ?t= / ?eye= / ?notitle 时跳过（截图、调试用）。
-  const skipTitle = params.has('t') || params.has('eye') || params.has('notitle');
-  let begin = () => {};
-  const title = createTitle({ onStart: () => begin() });
+  // 载入界面（white-city.html 的 #status）：纯 CSS 动画，这里只在各阶段之间换一行字（构建时主线程被占满，换完让出一帧才画得出来）
+  const msgEl = document.querySelector('#status .ld-msg');
+  const LABELS = [[/噪声/, 'Noise textures…'], [/地形/, 'Terrain…'], [/山体/, 'Mountain shading…'], [/林地/, 'Forests, plains and snow…'], [/种树/, 'Trees…'],
+    [/白城/, 'The white city…'], [/铺草/, 'Grass…'], [/预热/, 'Warming up shaders…'], [/街道/, 'The street…']];
+  const step = async (text) => {
+    const hit = LABELS.find(([re]) => re.test(text)); if (msgEl && hit) msgEl.textContent = hit[1];
+    console.debug('[load]', text);
+    await Promise.race([new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))), new Promise((r) => setTimeout(r, 100))]);   // 后台标签页里 rAF 不触发，不能只等它
+  };
   let audio = null;
-  const vol = createVolume((v, m) => { if (audio) { audio.setVolume(v); audio.setMuted(m); } }, 50);
-  if (skipTitle) { document.body.classList.remove('titled'); $('title').classList.add('gone'); }
-  // 载入的各步只记在控制台；Start 按钮上统一显示 Loading…
-  const step = async (text) => { title.status('Loading…'); console.debug('[load]', text); await new Promise((r) => setTimeout(r, 16)); };
   const t0 = performance.now();
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
@@ -207,7 +207,8 @@ async function main() {
 
   // ---------------------------------------------------------------- the clock and the controls
   const scrub = $('scrub'), hud = $('hud');
-  let time = params.has('t') ? +params.get('t') : 0, playing = skipTitle && !params.has('t') && !override, last = performance.now(), frame = 0, fpsT = last, fpsN = 0;
+  // 打开就播（?t= 或自定义机位时定格）；声音要用户点右上角 ♪ Sound（浏览器要求手势）
+  let time = params.has('t') ? +params.get('t') : 0, playing = !params.has('t') && !override, last = performance.now(), frame = 0, fpsT = last, fpsN = 0;
   const setTime = (t) => { time = ((t % TOTAL) + TOTAL) % TOTAL; };
   scrub.max = TOTAL; scrub.addEventListener('input', () => { playing = false; setTime(+scrub.value); });
   // 底栏：◀ 后退 3 秒、⏸ / ▶ 暂停与播放、▶ 前进 3 秒（跳转不改变播放 / 暂停状态；夹在开头和结尾之间，不绕回）
@@ -229,28 +230,33 @@ async function main() {
   for (const b of document.querySelectorAll('#bar button')) b.addEventListener('keydown', (e) => { if (e.code === 'Space') e.preventDefault(); });
 
   // 声音：整段配乐与马蹄声由 src/audio.js 现场合成，跟着全片时钟走（配乐跨过 CUT2 不断，远景的风和马蹄到 CUT2 为止）。浏览器要求先有一次点击或按键才允许出声——
-  // 标题界面的 Start 就是这次点击：同一个事件里建 AudioContext 并开始播放。右上角喇叭调音量，默认 50。
+  // 和 Rivendell、霍比屯一致：右上角 ♪ Sound 就是这次点击，同一个事件里建 AudioContext；再点一下静音（M 键同）。音量固定 50%。
+  let soundOn = false;
+  const soundBtn = $('sound');
   try {
     const m = await import('./audio.js');
     // 街道音效的事件表（马的每次落蹄、跑动的人的每一步）：从街道画面一次算好；马或人被地址参数关掉时对应的那类就是空的
     let streetPlan = null;
     try { streetPlan = (await import('./street/sound-plan.js')).streetSoundPlan({ set: street.set, horse: street.horse, crowd: street.crowd }); }
     catch (e) { console.warn('street sound plan unavailable', e); }
-    audio = m.createShotAudio({ legPhase: rider.phase, timeline: T, sequence: SEQ, plan: () => rider.getPlan(), streetPlan, volume: vol.volume });
-    audio.setMuted(vol.muted);
+    audio = m.createShotAudio({ legPhase: rider.phase, timeline: T, sequence: SEQ, plan: () => rider.getPlan(), streetPlan, volume: 0.5 });
+    audio.setMuted(true);
   } catch (e) { console.warn('audio unavailable', e); }
-  const startAudio = () => { if (audio && !audio.started) audio.start().catch((e) => console.warn('audio', e)); };
-  canvas.addEventListener('click', startAudio); canvas2.addEventListener('click', startAudio);
-  begin = () => { startAudio(); setTime(0); last = performance.now(); playing = true; };
+  const paintSound = () => { soundBtn.textContent = soundOn ? '♪ On' : '♪ Sound'; soundBtn.setAttribute('aria-pressed', String(soundOn)); };
+  const toggleSound = () => {
+    if (!audio) return;
+    soundOn = !soundOn;
+    if (soundOn) { audio.setMuted(false); if (!audio.started) audio.start().catch((e) => console.warn('audio', e)); } else audio.setMuted(true);
+    paintSound();
+  };
+  if (audio) { soundBtn.hidden = false; soundBtn.addEventListener('click', toggleSound); }
 
   window.addEventListener('keydown', (e) => {
-    if (title.active && !skipTitle) return;   // 标题界面上不响应镜头的快捷键
-    startAudio();
     if (e.code === 'Space') { playing = !playing; e.preventDefault(); }
     // ← → 与底栏按钮一样跳 3 秒；按住 Shift 是逐帧（0.1 秒，并暂停），存图对比时用
     if (e.code === 'ArrowRight') { if (e.shiftKey) { playing = false; setTime(time + 0.1); } else jump(JUMP); }
     if (e.code === 'ArrowLeft') { if (e.shiftKey) { playing = false; setTime(time - 0.1); } else jump(-JUMP); }
-    if (e.code === 'KeyM') vol.toggleMute();
+    if (e.code === 'KeyM') toggleSound();
   });
   let hideT = 0;
   window.addEventListener('mousemove', () => { document.body.classList.add('ui'); clearTimeout(hideT); hideT = setTimeout(() => document.body.classList.remove('ui'), 2200); });
@@ -285,13 +291,11 @@ async function main() {
     return ms;
   };
 
-  title.ready();
+  document.getElementById('status').classList.add('hide');   // 就绪：载入界面淡出
   console.log(`ready in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${city.houses} houses, ${city.triangles} city triangles, ${ground.blades} blades of grass; street warm-up ${warmMs.toFixed(0)} ms`);
 
   const tick = (now) => {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    // 标题界面挡着画面：只画头两帧（让着色器先编译好，点 Start 时不卡），之后不画，把显卡留给戒指
-    if (title.active && !skipTitle && frame > 1) { requestAnimationFrame(tick); return; }
     if (playing) setTime(time + dt);
     frameAt(time, playing, frame++);
     state.playing = playing;
@@ -311,6 +315,6 @@ async function main() {
 
 main().catch((err) => {
   console.error(err);
-  const st = document.getElementById('mStart');   // Start 按钮兼作载入状态
-  if (st) st.textContent = 'Failed to load: ' + (err && err.message ? err.message : err);
+  const st = document.getElementById('status');
+  if (st) { st.classList.add('err'); const m = st.querySelector('.ld-msg'); if (m) m.textContent = 'Failed to load: ' + (err && err.message ? err.message : err); }
 });

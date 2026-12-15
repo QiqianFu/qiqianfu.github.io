@@ -23,14 +23,20 @@ const params = new URLSearchParams(location.search);
 async function film() {
   const canvas = document.getElementById('view'), status = document.getElementById('status');
   const t0 = performance.now();
+  // 载入界面（hobbiton.html 的 #status）：阶段之间换一行字，转动的指示是纯 CSS，主线程忙时也在动
+  const msg = status.querySelector('.ld-msg');
+  const say = async (text) => { msg.textContent = text; await Promise.race([new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))), new Promise((r) => setTimeout(r, 100))]); };   // 后台标签页里 rAF 不触发，不能只等它
+  await say('Preparing the renderer…');
   const stage = createStage(canvas, { exposure: 0.98, sun: SUN });
   const { camera } = stage;
   const off = (k) => params.get(k) === '0';
   // 镜头附近的细密草（turf.js）每个镜头各一份：开场时一次生成完，硬切时不用临时现做（否则每次硬切卡 0.2–0.4 秒）。
   // world 自己那一份关掉（turf=0），由这里按镜头切换。
+  await say('Terrain, village and trees…');
   const world = await buildShire(stage, (k) => k === 'turf' || off(k));
   const cams = [makeLane(world), makePan(world), makeGate(world)];
   const sunDir = light(stage, world, params.get('light') || 'golden');
+  await say('Grass…');
   const turfs = off('grass') || off('turf') ? [] : SHOTS.map(() => { const tf = buildTurf(world.land, { radius: 34, band: 9 }); stage.scene.add(tf.group); return tf; });
 
   const eye = new THREE.Vector3(), look = new THREE.Vector3();
@@ -55,6 +61,7 @@ async function film() {
   if (turfs.length) for (const s of SHOTS) {
     for (const f of [0, .5, .999]) update(s.from + (s.to - s.from) * f);
   }
+  await say('Compiling shaders…');
   stage.renderer.compile(stage.scene, camera);
   develop(stage, () => cur);
   stage.run({ duration: END, update, frameCamera });
@@ -94,5 +101,5 @@ if (params.has('free')) {
   document.getElementById('view').style.cursor = 'grab';
   import('./shire-page.js');
 } else {
-  film().catch((e) => { console.error(e); window.__error = String(e && e.stack || e); document.getElementById('status').textContent = 'Error: ' + e.message; });
+  film().catch((e) => { console.error(e); window.__error = String(e && e.stack || e); { const st = document.getElementById('status'); st.classList.add('err'); (st.querySelector('.ld-msg') || st).textContent = 'Error: ' + e.message; } });
 }

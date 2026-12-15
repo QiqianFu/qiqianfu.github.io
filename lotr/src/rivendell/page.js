@@ -12,9 +12,14 @@ const SCENES = ['valley', 'arrival', 'garden'];
 const params = new URLSearchParams(location.search);
 const name = SCENES.includes(params.get('scene')) ? params.get('scene') : 'valley';
 
+// 载入界面（rivendell.html 的 #status）：构建时主线程被占满，所以只在阶段之间换一行字，转动的指示是纯 CSS
+const msg = document.querySelector('#status .ld-msg');
+const say = async (text) => { if (msg) msg.textContent = text; await Promise.race([new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))), new Promise((r) => setTimeout(r, 100))]); };   // 后台标签页里 rAF 不触发，不能只等它
 try {
   const t0 = performance.now();
+  await say('Loading code…');
   const mod = await import(`./${name}/scene.js`);
+  await say('Generating geometry, textures and shaders — about 10–20 seconds…');
   const stage = createStage(document.getElementById('view'));
   const shot = await mod.build(stage);
   stage.run({ duration: shot.duration || 0, update: shot.update || null, frameCamera: shot.camera || null });
@@ -25,5 +30,5 @@ try {
     .catch(err => console.warn('Rivendell music unavailable', err));
 } catch (err) {
   console.error(err); window.__loadError = String(err && err.stack || err);
-  const st = document.getElementById('status'); if (st) st.textContent = 'Failed to load: ' + (err && err.message || err);
+  const st = document.getElementById('status'); if (st) { st.classList.add('err'); (msg || st).textContent = 'Failed to load: ' + (err && err.message || err); }
 }
