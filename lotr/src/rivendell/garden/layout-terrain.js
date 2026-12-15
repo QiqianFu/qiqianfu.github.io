@@ -5,14 +5,14 @@
 import { P, toXYZ } from './layout-shot.js';
 
 /** 弧形石铺平台：圆心 (x, z)、半径（米），地面 y = 0。左边缘一直退到远处（参考图 (50%, 100%) → (60%, 82%) → (66%, 78%)）。 */
-export const PLATFORM = { x: 30, z: -12, r: 30.6, curb: 0.18 };
+export const PLATFORM = { x: 40, z: -1.9, r: 40.17, curb: 0.18 };
 /**
  * 溪沟：溪床"一潭一跌"（每跌 drop 米，跌坎处床面只比水面低 lip 米，潭底比水面低 pool 米）；岸壁每米升 bank 米。
  * reach：溪流在画面下边以外还往镜头左后方延伸多少米（只是地形里的沟，水面不延伸），沟的近岸因此在镜头左前方让开。
  */
 export const GORGE = { drop: 0.55, lip: 0.06, pool: 0.65, bank: 1.5, reach: 22, bend: 22, jag: 0.9 };
 /** 溪里露头的石头（算进 height()，水据此起白水）：沿溪每米约 count 块，顶高出水面 [低, 高] 米，半径 [小, 大] 米。 */
-export const STREAM_ROCKS = { count: 0.9, above: [0.02, 0.45], r: [0.2, 0.8], seed: 53 };
+export const STREAM_ROCKS = { count: 0.36, above: [0.02, 0.29], r: [0.2, 0.8], seed: 53 };
 
 /**
  * 受光的岩石（参考图三 x 0–11%（渲染画面 u 0.13–0.21）、y 60–87%：溪流左岸一块三米多高、有棱角、金褐色受光的大岩块）等：

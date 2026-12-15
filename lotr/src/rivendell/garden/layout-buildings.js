@@ -12,10 +12,10 @@ import { P } from './layout-shot.js';
  */
 // p：x-build-gazebo.js stoneGazebo 的参数（第八轮改成石亭：四角成对的柱束、柱高 6 米——参考图里柱头在画面 y≈30%，比原来的 4 米高出一截；
 //   边上的尖拱券带 + 券里的花格，对角两道交叉的尖拱肋，没有穹顶）。
-const GAZEBO = { x: 12.2, z: -30.4, rot: -45, p: { side: 6.4, pair: 0.46, colH: 6.0, colR: 0.14, H: 1.05, margin: 0.85, cut: 0.9, steps: 3, tread: 0.42, stepW: 3.2, rise: 3.2, cross: 4.8 } };
+const GAZEBO = { x: 10.44, z: -25.1, rot: -44, p: { side: 5.55, pair: 0.48, colH: 4.14, colR: 0.107, H: 1.23, margin: 0.52, cut: 0.9, steps: 3, tread: 0.42, stepW: 2.15, rise: 2.55, cross: 3.8, band: [0.11, 0.16] } };
 
 /** 凉亭后面右边那一跑往上的台阶（参考图 x 93–100%，y 38–70%）。at：第一级前沿中点的锚点；rot：朝向（度）。 */
-const BACK_STAIRS = { at: { u: 0.965, v: 0.71, y: 1.1 }, rot: -20, n: 18, tread: 0.45, riser: 0.28, width: 4 };
+const BACK_STAIRS = { at: { u: 0.94, v: 0.71, y: 1.1 }, rot: -24, n: 22, tread: 0.45, riser: 0.28, width: 4 };
 
 /**
  * B9 坐像：基座底面中心的锚点、缩放（相对真人）、朝向（度，0 = 脸朝画面左）；terrace：坐像所在的石台（相对坐像的偏移 dx / dz、宽、深；台面就是坐像的基座底）；basin：前面的石盆。
@@ -32,26 +32,26 @@ const BACK_STAIRS = { at: { u: 0.965, v: 0.71, y: 1.1 }, rot: -20, n: 18, tread:
 //   导出：basin.pos 是盆口中心（世界坐标，水往这里落）；basin.water 是水面：数值上等于"水面比 pos 高多少"（负 = 低于口沿），
 //   同时带 { center: 水面中心的世界坐标, r: 水面半径 } 两个字段。
 // tray（导出）：托板前缘出水处的世界坐标（seatedFigure 真人尺度里板的前下缘在 (-0.80, 0.50, 0)，见 parts/sculpt.js 里板的位置和倾角）。
-const STATUE = { at: [0.632, 0.44, 19.5], scale: 2.6, figure: 2.3, seat: 0.3, rot: 8,
-  dais: [[-0.45, 1.40, 0.10], [-1.0, 1.90, 0.10]], tiers: [1.95, 2.2, 2.45], tierH: 0.17, tierX: -1.0,
-  terrace: { dx: -1.5, dz: -2.1, w: 6.8, d: 8.2 }, basin: { local: [-2.10, 0.10, 0.12], r: 0.46, h: 0.38 } };
+const STATUE = { at: [0.631, 0.446, 19.5], scale: 2.6, figure: 2.3, breadth: 1.14, seat: 0.3, rot: 10,
+  dais: [[-0.45, 1.37, 0.10], [-1.0, 1.90, 0.10]], tiers: [1.82, 2.0, 2.21], tierH: 0.146, tierX: -1.26,
+  terrace: { dx: -1.74, dz: -3.15, w: 6.6, d: 8.2 }, basin: { local: [-2.36, 0.10, 0.12], r: 0.46, h: 0.38 } };
 const DAIS_H = STATUE.dais.reduce((h, s) => h + s[2], 0);
 /** 像的局部坐标 → 世界坐标（CAM.yaw = 0，所以只转 rot）。 */
 const statueWorld = (l) => { const o = P(STATUE.at), a = STATUE.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [o[0] + l[0] * c + l[2] * s, o[1] + l[1], o[2] - l[0] * s + l[2] * c]; };
 const BASIN_TOP = [STATUE.basin.local[0], STATUE.basin.local[1] + STATUE.basin.h, STATUE.basin.local[2]];
-const TRAY = statueWorld([-0.80 * STATUE.figure, DAIS_H + 0.50 * STATUE.figure, 0]);
+const TRAY = statueWorld([-0.80 * STATUE.breadth * STATUE.figure, DAIS_H + 0.50 * STATUE.figure, 0]);
 const WATER_DY = -0.07, WATER = Object.assign(Object.create({ valueOf() { return WATER_DY; } }), { center: statueWorld([BASIN_TOP[0], BASIN_TOP[1] + WATER_DY, BASIN_TOP[2]]), r: STATUE.basin.r * 0.84 });
 
 /** B10 单孔石拱桥：桥面中线中点的锚点、跨度、桥长、桥面比拱脚高多少、转角。参考图：桥面 y≈49–50%，拱洞 x 22–30%、拱顶 y 52%、拱脚约 y 62%。 */
 // archX：拱洞中心沿桥长偏离桥面中点多少米（负 = 画面左）。桥的位置不动；桥中点在画面 x≈29%，正好贴着前景树干的左缘，拱洞居中时一半被树干挡住，
 //   所以把拱洞往左挪 1 米（画面 x≈27%，参考图 22–30%）。再多挪，溪水（沟底在桥中点附近）就要穿进右边的桥台。
-const BRIDGE = { at: [0.29, 0.495, 50], span: 4.1, length: 14, deck: 2.6, width: 2.6, rot: -6, archX: -1.0 };
+const BRIDGE = { at: [0.255, 0.525, 50], span: 5.3, length: 14, deck: 2.6, width: 2.6, rot: -6, archX: 0 };
 
 /**
  * B7 山墙屋（溪谷对岸）：正面底边中点的锚点、parts/building.js gableHouse 的参数、转角。
  * 参考图：山尖 (14%, 8%)，两檐 (5%, 27%)、(21.5%, 26%)，挑台 y≈28%，底层到 y≈40%。
  */
-const HOUSE = { at: [0.135, 0.40, 72], rot: 14, p: { width: 12, length: 14, wallH: 4.3, roofH: 5.6, balcony: { y: 4.0, depth: 1.6 }, window: { w: 6.4, spring: 5.0, rise: 3.2, kind: 'round', sill: 4.4 }, podium: 0.6 } };
+const HOUSE = { at: [0.097, 0.405, 72], rot: 14, p: { width: 12, length: 14, wallH: 4.3, roofH: 5.6, balcony: { y: 4.0, depth: 1.6 }, window: { w: 6.4, spring: 5.0, rise: 3.2, kind: 'round', sill: 4.4 }, podium: 0.6 } };
 /** 细化后的山墙屋用 parts/building.js gableHall（位置、宽、进深、墙高、屋脊高与上面相同）：蓝灰色的木构山墙，二层是带窗格的大圆弧洞口和挑台。 */
 const HOUSE_HALL = { width: 12, length: 14, wallH: 4.9, roofH: 5.6, eave: 1.3, verge: [1.6, 0.4], floors: [0, 4.4], finial: 2.2, crest: 0.5,
   front: { back: 0.55, bay: 3.2, spring: 2.0, deck: 1.5, brace: 1.0, great: { floor: 1, w: 6.6, kind: 'round', spring: 0.9, lattice: true } }, sides: { bay: 3.4, w: 1.2 }, below: 6 };

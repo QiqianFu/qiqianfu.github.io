@@ -32,6 +32,8 @@ export function stoneGazebo({ side = 6.4, pair = 0.46, colH = 5.4, colR = 0.13, 
   const rz = H / (steps + 1);
   for (let i = 0; i < steps; i++) {
     const y = (i + 1) * rz, z = half + (steps - i - 0.5) * tread;
+    // 低视点几乎看不到踏面。每一级都留一条突出的浅色前缘。
+    bag.add('stoneW', box(stepW, 0.046, 0.105).translate(0, y - 0.045, z + tread / 2), null, [1.82, 1.75, 1.6]);
     let x = -stepW / 2;
     while (x < stepW / 2 - 0.1) {
       const l = Math.min(stepW / 2 - x, 0.9 + 0.8 * R()), k = 0.88 + 0.2 * R();

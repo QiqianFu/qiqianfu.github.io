@@ -19,6 +19,7 @@
 //   - 建筑下面的谷地：控制点插值出来的缓坡切成一级级的岩台（台面缓、台沿陡），台基照旧压平。
 //   - 后壁：仍然在 height() 里（别人落地用），但形状从一道匀坡改成有竖向冲沟、有几层岩台的墙；网格沿墙脚线单独展开，竖向 4 米一格。
 //     大片盖着黄绿的植被，露出来的是浅色岩面。
+import { riverZ } from './layout-water.js';
 import * as THREE from 'three';
 import { LAYOUT, FLOOR, CLIFF_H, CAM, CAMHILL, SHADE, SHOT } from './layout.js';
 import { axis, smooth, nearestOnPath } from '../parts/ground.js';
@@ -79,7 +80,7 @@ function terrace(h, step, ledge) {
 export function ridgeSide(x, z) { return nearestOnPath(pathPlan, x, z).side; }
 
 /** 后壁的岩肋：周期 P 米、深 A 米，ramp 是朝左那一面占一个周期的比例。 */
-const RIB = { P: 34, A: 22, ramp: 0.7, slant: 1.6 };   // slant：往墙后每 1 米，沿墙错开多少米（山脊的斜度）
+const RIB = { P: 38, A: 15, ramp: 0.62, slant: 0.47 };   // slant：往墙后每 1 米，沿墙错开多少米（山脊的斜度）
 /** 后壁：这一点在墙脚线后面多远（米，已经算上冲沟的进出）、沿墙脚线的位置 s。 */
 function cliffAt(x, z) {
   const c = nearestOnPath(LAYOUT.cliff, x, z);
@@ -91,7 +92,7 @@ function cliffAt(x, z) {
   const f = sb / RIB.P + 0.6 * fbm2(sb / 70 + 2, 3.3, 2) + 0.25 * fbm2(sb / 23, 5.1, 2), fr = f - Math.floor(f), A = RIB.A * (0.5 + vnoise2(sb / 80 + 6, 1.7));
   // 圆滑的不对称波形（不要锯齿：斜的山脊在按 s 取样的网格上，锯齿的陡边会出一排尖刺）
   const tri = fr < RIB.ramp ? fr / RIB.ramp : (1 - fr) / (1 - RIB.ramp), rib = A * tri * tri * (3 - 2 * tri);
-  const behind = b0 + 26 * fbm2(c.s / 95 + 1.3, 0.7, 3) + 9 * fbm2(sb / 27, 4.1, 2) - 16 * g * g * g + 2.5 * fbm2(sb / 15, 2.3, 2) + rib;
+  const behind = b0 + 22 * fbm2(c.s / 95 + 1.3, 0.7, 3) + 9 * fbm2(sb / 27, 4.1, 2) - 16 * g * g * g + 2.5 * fbm2(sb / 15, 2.3, 2) + rib;
   return { behind, s: c.s };
 }
 
@@ -104,10 +105,10 @@ function cliffAt(x, z) {
 const FACE = {
   lip: 0.35,          // 路边土沿的深度（米）：这以上是高度场，以下是崖面网格
   inset: 0.85,        // 高度场的退后量相对崖面剖面的比例
-  pillarU: 0.868,     // 岩柱在参考图上的横向位置（画面 u）
-  pillarW: 0.75,      // 岩柱半宽（米）
-  pillarOut: 2.0,     // 岩柱比崖面多凸出多少（米）
-  pillarTop: 1.25,    // 岩柱顶在路面以下多深（米）
+  pillarU: 0.879,     // 岩柱在参考图上的横向位置（画面 u）
+  pillarW: 0.58,      // 岩柱半宽（米）
+  pillarOut: 1.32,     // 岩柱比崖面多凸出多少（米）
+  pillarTop: 0.8,    // 岩柱顶在路面以下多深（米）
   fill: [0.02, 0.026, 0.028],   // 崖面的补光（见 withFill）；第二轮从 [0.11, 0.135, 0.145] 减下来：全局光照的暗部已经抬起来了
 };
 // 岩柱在山路上的弧长位置：沿山路找投影到画面上 u = pillarU 的那一点
@@ -127,7 +128,7 @@ const faceSteep = (s) => 2.3 + 1.9 * smooth(0.4, 0.8, s / pathLen) + 0.7 * vnois
 /** 崖面剖面：路面以下 D 米处离路中线的水平距离（米），对 D 单调增。 */
 function faceP(s, D) {
   const lipW = 0.45 + 0.5 * vnoise2(s / 5 + 1, 7.7);
-  let p = 1.4 + lipW * Math.sqrt(Math.min(D / FACE.lip, 1));
+  let p = 1.4 + 0.59 * smooth(20, 28, s) + lipW * Math.sqrt(Math.min(D / FACE.lip, 1));
   const e = Math.max(0, D - FACE.lip);
   p += e / faceSteep(s);
   // 岩台：每 sp 米一级，台面宽 lw 米（在 D 方向只占约 0.25 米，所以台面几乎是平的）；级距和相位沿路变，台沿不是平行线
@@ -153,7 +154,7 @@ function faceB(s, D, out = null) {
   const along = s / pathLen, big = smooth(0.4, 0.85, along), soft = 1 - smooth(0.15, 0.35, along);
   // 岩块：不规则的多边形块（各向异性的 Voronoi：越往右越竖长，像竖向节理切出来的岩柱），每块一个随机的凸出量和倾斜，块与块之间凹成缝；
   // 再叠一组断续的层理缝（只在一部分地方明显）
-  const cw = 0.9 + 1.4 * big, rh = (1.0 + 1.6 * big) * (0.8 + 0.4 * vnoise2(s / 9 + 1, 3.1));
+  const cw = 0.8 + 0.55 * big, rh = (1.0 + 1.8 * big) * (0.8 + 0.4 * vnoise2(s / 9 + 1, 3.1));
   const F = facet2(s / cw + 0.4 * fbm2(D / 3, s / 7, 2), D / rh + 0.6 * fbm2(s / 6, 2.2, 2), 17, 0.9, cC);
   const r = F.r, eB = F.e * Math.min(cw, rh);
   let b = (0.1 + 0.7 * r * r) * (0.55 + 0.9 * big) * (1 - 0.55 * soft) + 0.3 * F.h * (0.6 + 0.6 * big);
@@ -166,14 +167,21 @@ function faceB(s, D, out = null) {
   b += 0.13 * (facet2(s / 0.75, D / 0.6, 9, 0.8, cF2).h + 0.5) + 0.05 * fbm2(s / 0.22, D / 0.22, 2);
   // 岩柱：比崖面多凸出 pillarOut，左边有一道深缝
   const ps = s - FACE.pillarS;
-  const pil = smooth(FACE.pillarW + 0.25, FACE.pillarW - 0.1, Math.abs(ps + 0.1 * fbm2(D / 1.3, 5.5, 2))) * smooth(FACE.pillarTop - 0.1, FACE.pillarTop + 0.5, D) * smooth(11, 7, D);
+  const pil = smooth(FACE.pillarW + 0.25, FACE.pillarW - 0.1, Math.abs(ps + 0.27 * fbm2(D / 2.2, 5.5, 2) + 0.035 * D)) * smooth(FACE.pillarTop - 0.1, FACE.pillarTop + 0.5, D) * smooth(11, 7, D);
   // 岩柱的正面有竖向的沟槽（参考图里那根柱子是一条条竖纹的），往上收窄一点
-  if (pil > 0) b = b * (1 - 0.5 * pil) + pil * (FACE.pillarOut * (0.85 + 0.15 * smooth(FACE.pillarTop, FACE.pillarTop + 3, D)) + 0.25 * fbm2(D / 1.1, s / 0.9, 2) + 0.1 * (facet2(s / 0.5, D / 0.9, 3, 0.9, cF2).h) - 0.13 * Math.abs(Math.sin(s * 9 + 1.5 * fbm2(D / 2, 7.7, 2))));
+  if (pil > 0) b = b * (1 - 0.67 * pil) + pil * (FACE.pillarOut * (0.85 + 0.15 * smooth(FACE.pillarTop, FACE.pillarTop + 3, D)) + 0.25 * fbm2(D / 1.1, s / 0.9, 2) + 0.1 * (facet2(s / 0.5, D / 0.9, 3, 0.9, cF2).h) - 0.13 * Math.abs(Math.sin(s * 9 + 1.5 * fbm2(D / 2, 7.7, 2))));
   const gap = smooth(0.7, 0.2, Math.abs(ps + FACE.pillarW + 0.3)) * smooth(FACE.pillarTop, FACE.pillarTop + 1, D);
   b *= 1 - 0.85 * gap;
   b = Math.max(0, b) * smooth(FACE.lip, FACE.lip + 0.7, D);
   if (out) { out.r = r; out.e = e; out.pil = pil; out.gap = gap; }
   return b;
+}
+
+// 小路在岩脊左端绕向谷底，被近处的树遮住一半。
+function bend(x, z) {
+  const s = -z - 61;
+  const dx = x + 7.15 + 0.128 * s + 0.002 * s * s + 0.46 * Math.sin(0.44 * s);
+  return { s, dx };
 }
 
 export function height(x, z) {
@@ -197,6 +205,11 @@ export function height(x, z) {
     const d = Math.hypot(x - p.x, z - p.z);
     h += (p.y - 0.15 - h) * smooth(p.r + 10, p.r, d);
   }
+  // 门楼下方切入溪床，留出桥洞。在岩唇上叠不连续的节理。
+  if (z < -130 && z > -227 && x > -62 && x < 7) {
+    const edge = smooth(7, -13, x) * smooth(-62, -42, x) * smooth(-130, -155, z) * smooth(-227, -205, z);
+    h += edge * (3.4 * fbm2(x / 7, z / 10, 3) + fbm2(x / 2, z / 3, 3) - 5.6);
+  }
   // 2b. 弧顶长屋（B6）台基前、小瀑布 W5 落下的地方：露出一面约 10 米高的岩壁（瀑布从壁顶落下，而不是落在草坡上）
   if (Math.abs(x - LEDGE.x) < LEDGE.w && z > LEDGE.z - 3 && z < LEDGE.z + 40) {
     const e = z - LEDGE.z + 0.8 * fbm2(x / 3.2, z / 3.2 + 5, 2), taper = smooth(LEDGE.w, LEDGE.w - 5, Math.abs(x - LEDGE.x));
@@ -212,17 +225,40 @@ export function height(x, z) {
     for (let k = 0; k < 6; k++) {
       const bk = 4 + 13 * k + 9 * fbm2(c.s / 45 + k * 3.1, k * 7.7, 2);   // 第四轮：层距 6.5 → 13 米，整面后壁从一堵直墙变成很陡的山坡
       // 每层的台沿有的是陡壁（±2.4 米里升完）、有的是陡坡（±9 米）：陡坡上长林子，陡壁露岩
-      const wk = 7 + 10 * smooth(0.3, 0.6, vnoise2(c.s / 60 + k * 4.1, k * 3.3 + 1));
+      const wk = 6 + 10 * smooth(0.3, 0.6, vnoise2(c.s / 60 + k * 4.1, k * 3.3 + 1));
       rise += CLIFF_H / 6 * (0.8 + 0.4 * vnoise2(c.s / 70 + k * 5.3, k * 2.1)) * smooth(bk - wk, bk + wk, c.behind);
     }
     rise = rise * (0.9 + 0.1 * Math.sin(x * 0.02)) + 18 * smooth(30, 120, c.behind);
+    // 左上方的 V 形谷口。缺口的两侧沿谷壁渐高。
+    rise *= 0.23 + 0.77 * smooth(19, 72, Math.abs(x - 0.266 * z - 10) + 10 * fbm2(x / 19, z / 33, 4));
     h = Math.max(h, FLOOR + rise + 5 * fbm2(c.s / 40, 8.3, 2) * smooth(0, 20, c.behind));
+  }
+  // 夕阳下方，谷口以外还有一重较低的远山。
+  if (z < -840 && x < -160) {
+    const skyline = 101 + 0.24 * (x + 260) + 7 * fbm2(x / 24, z / 51, 4);
+    h = Math.max(h, skyline - Math.abs(z + 946) * 0.45);
+  }
+  // 谷底的河滩比主河槽高，横过河道时渐降到水面以下。
+  if (z < -405 && x < -25 && x > -200) {
+    const bed = riverZ(x);
+    const k = smooth(24, 7, Math.abs(z - bed) + 2.5 * fbm2(x / 11, z / 7, 2)) * smooth(-198, -173, x) * smooth(-25, -48, x);
+    const bank = 24.5 + 1.8 * fbm2(x / 7, z / 6, 3);
+    // 河床只切低地；山脊在河道前面的部分会自然挡住水。
+    const low = 1 - smooth(26, 43, h);
+    h += low * ((19 - h) * k + (1 - k) * Math.max(0, bank - h));
+  }
+  // 远处一条斜向入谷的林脊，遮住谷底平地与后壁的接缝。
+  if (x < -17 && x > -138 && z < -510 && z > -677) {
+    const crest = -580 + 0.37 * (x + 65) + 8 * fbm2(x / 15, z / 58, 3);
+    const r = smooth(59, 4, Math.abs(crest - z));
+    const reach = smooth(-138, -48, x) * smooth(-17, -34, x);
+    h = Math.max(h, FLOOR + r * reach * (95 + 28 * fbm2(x / 21, z / 26, 4)));
   }
   // 4. 前景岩脊：沿山路的一道脊。镜头一侧往下落进暗沟（越往右越陡，右边是岩壁），山谷一侧缓一些
   const q = x > PATH_BOX[0] && x < PATH_BOX[1] && z > PATH_BOX[2] && z < PATH_BOX[3] ? nearestOnPath(pathPlan, x, z) : null;
   if (q && q.d < 90) {
     const yp = pathYAt(q.i, q.t);
-    const d = Math.max(0, Math.abs(q.side) - 1.4);
+    const d = Math.max(0, Math.abs(q.side) - 1.4 - (q.side < 0 ? 1.12 * smooth(20, 28, q.s) : 0));
     let ridge;
     if (q.side > 0) {
       // 镜头一侧：按崖面的剖面 faceP 反算（比崖面网格略往里收：崖面网格的岩块只往外凸，这一面藏在它后面）
@@ -240,9 +276,17 @@ export function height(x, z) {
     }
     h = Math.max(h, ridge);
   }
+  if (z < -59 && z > -111 && x < 1 && x > -36) {
+    const { s, dx } = bend(x, z);
+    const d = Math.abs(dx), verge = smooth(0.8, 2.1, d);
+    const edge = Math.max(0, d - 3.5 + 1.15 * fbm2(x / 5, z / 6, 3));
+    const shelf = 80.3 - 0.177 * s - 0.92 * edge ** 1.35 - 0.14 * Math.max(0, s - 29) ** 1.85;
+    const crags = 1.9 * fbm2(x / 3.8, z / 4, 4) + 0.47 * fbm2(x, z, 2);
+    h = Math.max(h, shelf + verge * (0.35 + crags) - 3 * Math.max(0, 1.5 - s) ** 2);
+  }
   // 5. 镜头脚下的小山
   const rc = Math.hypot(x - CAM.eye[0], z - CAM.eye[2]);
-  h = Math.max(h, CAMHILL.y - CAMHILL.k * Math.max(0, rc - CAMHILL.flat));
+  h = Math.max(h, Math.min(87, CAMHILL.y - CAMHILL.k * Math.max(0, rc - CAMHILL.flat)));
   // 6. 画外左边投影子的山
   for (const m of SHADE) {
     const dd = Math.hypot(x - m.x, z - m.z) / m.r;
@@ -252,7 +296,7 @@ export function height(x, z) {
 }
 
 // 岩脊的细网格盖住的范围（世界 x、z）：脊线在画面里的那一段，加上朝镜头那一面往下十几米
-const RIDGE = { x: [-14, 30], z: [-70, -34], cell: 0.15 };
+const RIDGE = { x: [-21, 30], z: [-99, -34], cell: 0.17 };
 const inRidge = (x, z, m = 0) => x > RIDGE.x[0] + m && x < RIDGE.x[1] - m && z > RIDGE.z[0] + m && z < RIDGE.z[1] - m;
 const linspace = (a, b, step) => { const n = Math.round((b - a) / step), out = []; for (let i = 0; i <= n; i++) out.push(a + (b - a) * i / n); return out; };
 
@@ -262,7 +306,7 @@ const linspace = (a, b, step) => { const n = Math.round((b - a) / step), out = [
  * 这个镜头的前景天光被压暗（见 layout-air.js 的 nearShade）、又逆光；参考图里它虽暗，块面、裂隙、苔是读得出的
  * （被前面整片受光的山谷反照）。补光只加在崖面上，不改舞台的光。
  */
-function withFill(mat, fill) {
+function withFill(mat, fill, shaded = false) {
   const base = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     base(sh, r);
@@ -271,8 +315,15 @@ function withFill(mat, fill) {
       .replace('uniform float uGndRelief, uGndFacets;', 'uniform float uGndRelief, uGndFacets;\nuniform vec3 uFill;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uFill * diffuseColor.rgb * gndAO * clamp(0.45 + 0.45 * gndN.y + 0.35 * max(0.0, -gndN.x) + 0.15 * gndN.z, 0.1, 1.2);`);
+    // 崖下在山影里，只在突出的岩柱和最上方的土沿留下一点斜射光。
+    if (shaded) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+      float pillar = smoothstep(1.15, 1.7, vColor.r);
+      outgoingLight *= mix(vec3(0.044, 0.062, 0.068), vec3(0.32, 0.30, 0.31), pillar);
+      outgoingLight += diffuseColor.rgb * vec3(0.008, 0.016, 0.017) * gndAO;
+      outgoingLight += pillar * diffuseColor.rgb * vec3(0.051, 0.044, 0.047) * gndAO;
+      #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'ground-rock-fill';
+  mat.customProgramCacheKey = () => shaded ? 'arrival-shadow-face' : 'ground-rock-fill';
   return mat;
 }
 
@@ -332,16 +383,27 @@ function withForest(mat, o = {}) {
             // where the forest is: computed per pixel (a per-vertex mask on these tall wall triangles comes out as saw teeth).
             // Bands follow a slanted coordinate (along the wall, shifted with height), so the forest runs in diagonal belts
             // like the spurs and gullies; flatter ground is mostly forest; the crown height field ragged the edge into clumps.
-            float sl = q.x * ${scale.toFixed(3)} + ${slant.toFixed(3)} * wp.y;
+            float sl = -q.x * ${scale.toFixed(3)} + ${slant.toFixed(3)} * wp.y;
             float belt = 0.65 * rvNoise(vec2(sl / 70.0, wp.y / 110.0) + 4.1) + 0.35 * rvNoise(vec2(sl / 24.0, wp.y / 40.0) + 9.3);
-            float forest = smoothstep(0.46, 0.56, belt + ${cover.toFixed(3)} + 0.25 * smoothstep(0.3, 0.75, wn.y) + 0.45 * (hc - 0.5));
+            float grove = smoothstep(0.08, 0.6, rvNoise(vec2(wp.x * 0.018, wp.y * 0.022)));
+            float forest = smoothstep(0.46, 0.56, belt + 0.12 * (1.0 - smoothstep(-80.0, -25.0, wp.x)) + 0.145 * (grove - 0.26) + ${cover.toFixed(3)} + 0.25 * smoothstep(0.3, 0.75, wn.y) + 0.45 * (hc - 0.5));
             vec3 n0 = normalize(wn * 0.55 + vec3(0.0, 0.85, 0.0));
             vec3 cn = normalize(n0 - ${k.toFixed(3)} * grW);
             float tone = rvNoise(qa / 2.1 + 13.0);   // crown-to-crown colour: some greener, some more golden
             vec3 crown = mix(mix(${v3(dark)}, ${v3(lit)}, smoothstep(0.25, 0.75, hc)), ${v3(warm)}, smoothstep(0.45, 0.85, 0.6 * big + 0.4 * tone) * smoothstep(0.4, 0.7, hc));
             crown *= 0.8 + 0.4 * tone;
             crown *= 0.5 + 0.5 * smoothstep(0.3, 0.62, hc);   // darker gaps between the crowns (kept soft: the far wall is low-contrast)
-            albedo = mix(rockAll, crown, forest);
+            // 峡谷深处的背光沟壑，山脊上的断续暖光。
+            float shade = smoothstep(0.27, 0.8, belt + 0.34 * big - 0.12);
+            albedo = mix(rockAll * vec3(0.74, 0.84, 1.03), crown * vec3(0.86, 0.76, 0.27), forest);
+            float gullies = rvNoise(vec2(wp.x + wp.y * 0.35, wp.y * 0.45) / 30.0);
+            // 向右进入大山的投影，石缝冷灰，脊线仍吃到余晖。
+            float shadow = smoothstep(0.15, 0.96, sin(wp.x * 0.041 + wp.y * 0.008) * 0.5 + 0.42 + 0.27 * (gullies - 0.5));
+            albedo *= mix(vec3(1.0), vec3(0.068,0.18,0.33), shadow);
+            albedo *= (0.28 + 0.72 * shade) * (0.24 + 1.22 * gullies);
+            // 竖向的浅色劈理与林间背阴处。
+            float flutes = rvNoise(vec2(wp.x * 0.17 + 0.012 * wp.y, wp.y / 28.0 + 0.5 * tone));
+            albedo *= 0.58 + 0.88 * flutes;
             gndN = normalize(mix(gndN, cn, forest));
           }`);
   };
@@ -426,7 +488,7 @@ function faceMesh(renderer) {
   geo.setAttribute('aRock', new THREE.BufferAttribute(rock, 4)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setIndex(idx);
   // 崖面在逆光里：近看要读得出块面，所以贴图比高度场密、法线强度也大一些；苔和草的颜色偏暗绿
-  const mat = withFill(groundMaterial(renderer, { scale: 6, cover: [0.55, 0.66, 0.50], tint: [0.52, 0.54, 0.54], relief: 0.8 }), FACE.fill);
+  const mat = withFill(groundMaterial(renderer, { scale: 6, cover: [0.55, 0.66, 0.50], tint: [0.52, 0.54, 0.54], relief: 0.8 }), FACE.fill, true);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'face'; mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.userData = { ledges, edges, tris: idx.length / 3 };
@@ -458,8 +520,8 @@ function ridgeGrowth(stage, fd) {
     const D = 0.35 * R() * R(), off = faceP(s, D) - 0.05, x = c.x + nx * off, z = c.z + nz * off;
     // 一片片的：厚的草垫和稀的地方相间（patch 沿路变）
     const edge = smooth(0.05, 0.3, D), patch = smooth(0.2, 0.75, vnoise2(s / 2.2 + 1.5, 0.3));
-    let h = (0.45 + 0.8 * Math.pow(R(), 0.8)) * (0.6 + 0.55 * patch) * (0.7 + 0.3 * edge);
-    if (nearFig(s, 0.9)) h = Math.min(h, 0.42);
+    let h = (0.55 + 0.8 * Math.pow(R(), 0.8)) * (0.6 + 0.55 * patch) * (0.7 + 0.3 * edge);
+    if (nearFig(s, 0.9)) h = Math.min(h, 0.68);
     if (R() < 0.3 + 0.7 * patch) top.push({ p: [x, height(x, z) - 0.03, z], h, droop: 0.2 + 0.7 * edge * R(), out: [nx, nz], dry: 0.75 + 0.25 * R() });
     // 翻过崖沿垂下去的一圈（草垫厚的地方才有）
     if (R() < 0.3 * patch * patch) {
@@ -470,7 +532,7 @@ function ridgeGrowth(stage, fd) {
     // 第二轮：崖沿是全场草最密的地方（参考图里一圈连续的草边，草尖逆光一线亮），这一层每步两丛
     for (let q = 0; q < 2; q++) {
       const D3 = 0.3 * R(), o3 = faceP(s, D3) - 0.08, x3 = c.x + nx * o3, z3 = c.z + nz * o3;
-      top.push({ p: [x3, height(x3, z3) - 0.03, z3], h: nearFig(s, 0.9) ? 0.35 : 0.5 + 0.6 * R(), droop: 0.1 + 0.35 * R(), out: [nx, nz], dry: 0.7 + 0.3 * R(), k: 0.7 + 0.3 * R() });
+      top.push({ p: [x3, height(x3, z3) - 0.03, z3], h: nearFig(s, 0.9) ? 0.52 : 0.55 + 0.6 * R(), droop: 0.1 + 0.35 * R(), out: [nx, nz], dry: 0.7 + 0.3 * R(), k: 0.7 + 0.3 * R() });
     }
     // 朝山谷那一侧：离路 1.5–3.6 米
     if (R() < 0.35 + 0.3 * patch) {
@@ -500,7 +562,7 @@ function ridgeGrowth(stage, fd) {
     cliffT.push({ p: [E.p[0], E.p[1] - 0.02, E.p[2]], h: 0.6 + 0.7 * R(), up: [E.out[0] * 0.25, 1, E.out[1] * 0.25], droop: 0.8 + 0.2 * R(), out: E.out, dry: Math.max(0, 0.8 - 0.07 * E.D - 0.3 * R()), k: 0.6 - 0.04 * E.D });
   }
   // 矮灌木：崖面下半截的岩台上；再往下（沟里、崖脚）是成片的灌丛，越靠左越多（参考图左下那片是长满东西的缓坡）
-  const bushTint = (k) => ({ tint: [0.045 * k, 0.07 * k, 0.05 * k], tint2: [0.07 * k, 0.10 * k, 0.06 * k] });   // 暗、偏冷、叶与叶之间反差小（参考图里崖脚那片是软的暗绿）
+  const bushTint = (k) => ({ tint: [0.023 * k, 0.038 * k, 0.026 * k], tint2: [0.035 * k, 0.051 * k, 0.04 * k] });   // 暗、偏冷、叶与叶之间反差小（参考图里崖脚那片是软的暗绿）
   for (const L of fd.ledges) {
     if (L.D < 2.5 || L.D > 13 || R() > 0.03 + 0.05 * L.cover) continue;
     bush.push({ p: L.p, h: 0.6 + 0.9 * R(), ...bushTint(0.7 + 0.5 * R()) });
@@ -523,14 +585,42 @@ function ridgeGrowth(stage, fd) {
     M.compose(V.set(x, height(x, z) - r * 0.25, z), Q, Sc.set(r * (1 + 0.5 * R()), r * (0.6 + 0.4 * R()), r));
     rocks.push({ geometry: rockGeo[k % 4], matrix: M.clone() });
   }
-  const rockMesh = new THREE.Mesh(mergeRocks(rocks), withFill(groundMaterial(stage.renderer, { scale: 5, tint: [1.15, 1.08, 0.98], relief: 0.8 }), [0.03, 0.035, 0.035]));
+  // 切入时，右上方的岩角遮住队尾。沿山路外侧叠一组风化的竖向岩块。
+  for (let i = 0; i < 18; i++) {
+    const x = 21.75 + R() * 3.8, z = -42.9 + R() * 2.5;
+    Q.setFromEuler(new THREE.Euler(0.03, R() * 6.28, -0.2));
+    M.compose(V.set(x, 91.5 + R() * 4, z), Q, Sc.set(1.7 + R(), 8 + R() * 5, 1.1 + R()));
+    rocks.push({ geometry: rockGeo[i % 4], matrix: M.clone() });
+  }
+  for (let i = 0; i < 165; i++) {
+    const z = -64 - R() * 29, x = -bend(0, z).dx + (R() > 0.5 ? 1 : -1) * (1.1 + 4 * R());
+    const y = height(x, z), r = 0.15 + R() ** 2 * 1.4;
+    Q.setFromAxisAngle(Yv, R() * 6.28);
+    M.compose(V.set(x, y - 0.33 * r, z), Q, Sc.set(1.35 * r, r, r));
+    rocks.push({ geometry: rockGeo[i % 4], matrix: M.clone() });
+    top.push({ p: [x, y, z], h: 0.65 + 0.7 * R(), dry: 0.46, k: 0.55 });
+  }
+  // 砂土层的草往山谷那边倒伏，顶端透光。
+  for (let i = 0; i < 145; i++) {
+    const s = 0.2 + R() * (S1 - 0.2), c = pathPoint(s), [nx, nz] = pathNormal(s);
+    const d = 1.08 + 0.68 * R(), x = c.x + d * nx, z = c.z + d * nz;
+    top.push({ p: [x, height(x, z) - 0.04, z], h: 0.36 + 0.35 * R(),
+      out: [0.84, -0.35], w: 1.18, droop: 0.34, dry: 0.96, k: 1.4 });
+  }
+  const rockBatch = mergeRocks(rocks);
+  const rp = rockBatch.attributes.position, rc = rockBatch.attributes.color;
+  for (let j = 0; j < rc.count; j++) {
+    const k = smooth(-62, -74, rp.getZ(j));
+    rc.setXYZ(j, 1 - 0.94 * k, 1 - 0.91 * k, 1 - 0.84 * k);
+  }
+  const rockMesh = new THREE.Mesh(rockBatch, withFill(groundMaterial(stage.renderer, { scale: 5, tint: [1.15, 1.08, 0.98], relief: 0.8 }), [0.03, 0.035, 0.035]));
   rockMesh.castShadow = true; rockMesh.receiveShadow = true; rockMesh.name = 'ridge-rocks';
   for (const gq of rockGeo) gq.dispose();
 
-  const loop = SHOT.duration;
-  const a = grassTufts(stage, top, { seed: 3, loop, h: 0.6, per: [1, 3], spread: 0.45, blades: 14, segs: 3, trans: 1.6 });
+  const loop = SHOT.period;
+  const a = grassTufts(stage, top, { seed: 3, loop, h: 0.74, per: [2, 3], spread: 0.39, blades: 14, segs: 3, trans: 2.8 });
   const b = grassTufts(stage, cliffT, { seed: 5, loop, h: 0.5, per: [1, 2], spread: 0.35, blades: 10, segs: 3, trans: 0.6 });
-  const sh = shrubs(stage, bush, { seed: 2, loop, eye: CAM.eye, per: 4, size: [0.36, 0.52], trans: 0.25 });
+  const sh = shrubs(stage, bush, { seed: 2, loop, eye: CAM.eye, per: 6, size: [0.28, 0.46], trans: 0.11 });
   a.name = 'ridge-tufts'; b.name = 'face-tufts'; sh.name = 'face-shrubs';
   return [a, b, sh, rockMesh];
 }
@@ -547,16 +637,20 @@ export function build(stage) {
   const nearMask = (o, x, y, z, slope, occ) => {
     const q = nearestOnPath(pathPlan, x, z), n = fbm2(x / 2.1, z / 2.1, 3), n2 = fbm2(x / 0.8 + 5, z / 0.8, 2);
     // 路面：踩出来的浅色土石小路（卵石贴图，不染草色），中间最亮；路边一圈露出的岩板；再往外是土和枯草
-    const road = 1 - smooth(0.75 + 0.25 * n2, 1.5 + 0.3 * n, q.d);
+    const { s, dx } = bend(x, z);
+    const trail = smooth(-1, 3, s) * smooth(36, 28, s) * (1 - smooth(0.68, 1.65, Math.abs(dx) + 0.3 * n2));
+    const road = Math.max(trail, 1 - smooth(0.75 + 0.25 * n2, 1.5 + 0.3 * n, q.d));
     const slab = smooth(0.25, 0.55, n2 + 0.3 * n) * smooth(0.5, 0.9, q.d) * (1 - smooth(1.6, 2.2, q.d));
     // 朝镜头一面：草坡（岩带之间缓一些的地方）盖满草和土，岩带是裸岩
     const grass = q.side > 0 ? 1 - smooth(1.2, 2.2, slope) : 1 - smooth(0.6, 1.5, slope);
     o.cover = Math.max(road, Math.min(1, grass + 0.3 * (1 - occ) + 0.15 * Math.max(0, n))) * (1 - 0.85 * slab);
     o.gravel = road * (0.75 + 0.25 * smooth(-0.2, 0.3, n2));
-    const v = 0.88 + 0.24 * fbm2(x / 6 + 1, z / 6, 2), lit = 1 + 0.45 * road + 0.35 * slab;
+    const v = 0.88 + 0.34 * fbm2(x / 5 + 1, z / 4, 3), lit = 1 + 0.58 * road + 0.24 * slab;
     // 路以外：枯草和土，不要太饱和的黄
     o.r = v * lit * (1 - 0.06 * (1 - road)); o.g = v * lit * (1 - 0.02 * road); o.b = v * lit * (1 + 0.25 * (1 - road) + 0.2 * road);
     // 镜头一侧的土沿（路边到崖沿）：长满草的暗土，草根底下（参考图里这一条被草盖住，不是一条亮的土带）
+    const shade = smooth(0, 12, s) * (1 - 0.28 * trail);
+    o.r *= 1 - 0.955 * shade; o.g *= 1 - 0.94 * shade; o.b *= 1 - 0.85 * shade;
     const lip = q.side > 0 ? smooth(1.3, 1.8, q.d) : 0;
     if (lip > 0) { o.cover = Math.max(o.cover, lip); o.gravel *= 1 - lip; const kd = 1 - 0.7 * lip; o.r *= kd * 0.95; o.g *= kd * 0.9; o.b *= kd * 0.85; }
   };
@@ -567,7 +661,9 @@ export function build(stage) {
     // B6 台基前的岩壁：浅色的岩面（参考图里瀑布后面是一片发亮的浅色岩石），不长东西
     const inL = smooth(LEDGE.w, LEDGE.w - 3, Math.abs(x - LEDGE.x)) * smooth(-2, 0, z - LEDGE.z) * smooth(14, 8, z - LEDGE.z) * smooth(0.9, 1.6, slope);
     o.cover *= 1 - 0.9 * inL; v *= 1 + 0.75 * inL;
-    o.r = v * 1.04; o.g = v; o.b = v * 0.92;
+    const bank = Math.max(smooth(280, 405, -z), 0.93 * smooth(8, -11, x) * smooth(-265, -210, z));
+    o.cover *= 1 - bank * 0.67;
+    o.r = v * (1.04 - bank); o.g = v * (1 - 0.915 * bank); o.b = v * (0.92 - 0.81 * bank);
   };
 
   // ---- 高度场：近处密、远处疏；岩脊那一块和后壁另有细网格，这里跳过
@@ -659,7 +755,7 @@ export function build(stage) {
   cg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); cg.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
   cg.setAttribute('aRock', new THREE.BufferAttribute(rock, 4)); cg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   cg.setIndex(idx);
-  const cliff = new THREE.Mesh(cg, withForest(cliffMat));
+  const cliff = new THREE.Mesh(cg, withForest(cliffMat, { cover: -0.028, scale: 0.56, k: 1.65 }));
   cliff.material.side = THREE.DoubleSide;
   cliff.name = 'cliff'; cliff.castShadow = false; cliff.receiveShadow = true;
   g.add(cliff);

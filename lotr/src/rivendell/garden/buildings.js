@@ -26,6 +26,9 @@ const COOL = [0.86, 0.90, 0.98], COOL_DARK = [0.72, 0.76, 0.84];   // 偏冷的�
 function flight(bag, s, M) {
   bag.addBag(stairs({ n: s.n, tread: s.tread, riser: s.riser, width: s.width }), M);
   const run = s.n * s.tread, rise = s.n * s.riser;
+  for (let i = 0; i < s.n; i++) {
+    bag.add('stoneW', box(s.width, 0.051, 0.09).translate(0, (i + 1) * s.riser - 0.049, -i * s.tread), M, [1.6, 1.56, 1.46]);
+  }
   for (const sx of [-1, 1]) {
     const side = extrude([[0.25, -1.6], [0.25, 0.22], [-run, rise + 0.22], [-run - 0.4, rise + 0.22], [-run - 0.4, -1.6]], 0.34);   // 侧面轮廓在 (z, y) 里
     bag.add('stoneW', side, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(sx * (s.width / 2 + 0.17), 0, 0).premultiply(M), COOL);
@@ -51,7 +54,7 @@ export function build() {
   const gz = LAYOUT.gazebo, gp = stoneGazebo(gz.p);
   bag.addBag(gp.bag, place(gz.pos[0], gz.pos[1], gz.pos[2], CAM.yaw + gz.rot));
   const bs = LAYOUT.backStairs;
-  flight(bag, bs, place(bs.pos[0], bs.pos[1] - 1.5, bs.pos[2], bs.rot));
+  flight(bag, bs, place(bs.pos[0], bs.pos[1] - 0.16, bs.pos[2], bs.rot));
 
   // ---- 坐像：石台（勒脚、墙身、腰线、压顶）→ 带线脚的三级圆台 → 两级弧形台阶 → 像；台边的石盆
   const st = LAYOUT.statue, T = st.terrace, sp = st.pos, yaw = CAM.yaw + st.rot, S = st.figure ?? st.scale;
@@ -80,8 +83,10 @@ export function build() {
   let dy = st.daisH || 0;
   for (const [x, r, h] of st.dais || []) { dy -= h; bag.add('ashlar', moulding(tierProfile(r, dy, h, 0.03), 64).translate(x, 0, 0), MF, [0.95, 0.98, 1.03]); }
   // 像：用雕像烘好的顶点色（风化、凹处发暗、苔），整体提亮一档、略偏青灰；材质换成 marble（宏观斑驳 + 雨痕 + 逆光边缘的一点暖色）
-  const fig = seatedFigure({ scale: S, seatY: 0.44 });
-  for (const g of fig.parts.get('statue')) { const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 2.7, c.getY(i) * 2.4, c.getZ(i) * 2.0); }
+  const fig = seatedFigure({ scale: S, seatY: 0.44, color: [0.38, 0.44, 0.50] });
+  for (const g of fig.parts.get('statue')) { const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 3.4, c.getY(i) * 3.55, c.getZ(i) * 3.6); }
+  // 给侧坐的身影多一点侧向宽度，膝、托盘和发辫都能读出来。
+  for (const g of fig.parts.get('statue')) g.scale(st.breadth, 1, 1.06);
   fig.rekey({ statue: 'marble' });
   bag.addBag(fig, place(sp[0], sp[1] + (st.daisH || 0), sp[2], yaw));
   // 石盆：矮圈足 + 浅碗（碗沿外翻，碗里暗），原点在盆底中心
@@ -121,7 +126,7 @@ export function build() {
 
   // ---- 平台的路缘：沿圆弧一圈略高出铺地的缘石，外侧面一直砌到地面以下（石铺地面本身归地形）
   const R = PLATFORM.r;
-  bag.add('paving', moulding([[R - 0.02, -0.9], [R - 0.02, 0.035], [R + 0.30, 0.035], [R + 0.34, -0.01], [R + 0.34, -0.9]], 240).translate(PLATFORM.x, 0, PLATFORM.z), null, [0.92, 0.94, 0.98]);
+  bag.add('paving', moulding([[R - 0.02, -0.9], [R - 0.02, 0.007], [R + 0.065, 0.007], [R + 0.078, -0.01], [R + 0.078, -0.9]].reverse(), 512).translate(PLATFORM.x, 0, PLATFORM.z), null, [0.56, 0.55, 0.58]);
 
   const root = bag.build({ name: 'buildings', materials: materials(), project: PROJECT, noShadow: SKIN_NO_SHADOW });
   for (const m of root.children) if (m.isMesh && m.material.transparent) m.renderOrder = -1;

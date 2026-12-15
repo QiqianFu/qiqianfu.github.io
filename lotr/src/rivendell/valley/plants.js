@@ -26,6 +26,7 @@ import { heightOwner, massifCrest, wallZ, height, riverAt } from './terrain.js';
 import { FALLS } from './layout-water.js';
 import { fallPoints } from './water.js';
 import { footprints } from './buildings.js';
+import { ridge } from './skyline.js';
 import { viewCamera, MATCH } from './shot.js';
 
 const MARGIN = 0.07;
@@ -130,8 +131,19 @@ export function buildPlants(stage) {
     const T = atlas.tiles[tile], w = ((kind === 'c' ? 0.92 : 0.85) + 0.32 * R()) * wide, r = T.halfW * h / T.height * w;
     const k = (1 + (R() * 2 - 1) * LOOK.jitter) * (1 + (F.tone ?? 0) * (field(x, z, 70, 41) * 2 - 1));   // 每棵的明暗 × 一片一片的明暗（暗坡里也有层次）
     const d = E.distanceTo(v.set(x, y, z)), aer = F.aerial ? LOOK.aerial[2] * sstep(LOOK.aerial[0], LOOK.aerial[1], d) : 0;   // 只有外圈的林坡；建筑群周围的秋色不洗
-    const wash = (c) => { const l = (c[0] + c[1] + c[2]) / 3; return c.map((x, i) => (x * k) * (1 - aer) + l * LOOK.aerialTint[i] * aer); };
+    // 背阴的树冠只接冷天光。阳光从左侧山肩上方掠过。
+    const left = F.id.startsWith('left');
+    const sunlit = sstep(-40,103,y + 36*field(x,z,56,17) - 18);
+    const side = left ? (.10 + 1.34*sstep(-305,-189,x)) * (.38+.62*sunlit)
+      : F.massif === 'right' ? .32 : 1;
+    const cover = (F.id.startsWith('wall') || F.id === 'rim') ? .37 : 1;
+    const tint = side*cover*(.61+.55*sstep(-61,20,y)) * (F.id==='bench-forest' ? .52 : 1);
+    const wash = (c) => { const l = (c[0] + c[1] + c[2]) / 3; return c.map((x, i) => (left && i === 2 ? 1.3 : 1) * tint * ((x * k) * (1 - aer) + l * LOOK.aerialTint[i] * aer)); };
     const t = { x, y, z, h, w, tile, tint: wash(tints[0]), tint2: wash(tints[1]), shade, flip: R() < 0.5, phase: R(), r, cone: CONE.has(tile) };
+    // 陡坡边缘只留有完整主干的树，避免丛生的侧冠伸进瀑布。
+    const u = x / (800-z);
+    if (kind==='b' && ((F.massif==='left' && u>-.285 && y>38) ||
+        (F.massif==='right' && u<.245 && y<16))) return;
     all.push(t);
     if (F.shadow) cast[t.cone ? 'cone' : (h < 7 || F.massif) ? 'low' : 'blob'].push(r > h * 0.55 ? { ...t, r: h * 0.55 } : t);   // 灌木、小树和外圈林坡上的大冠用最省的替身（20 面）；成丛的宽原型投影按一棵算，不投一大块
     rays[F.id.startsWith('left') ? 'left' : F.id.startsWith('right') ? 'right' : 'mid'].push(t);
@@ -307,6 +319,7 @@ export function buildPlants(stage) {
       for (let k = 0; k < n; k++) {
         const u = (R() - 0.5) * 2, w = (R() - 0.5) * 2, t1 = R(), t2 = R();
         const x = cx + (along ? u * 2.2 : u * (1 + n * 0.5)), y = cy + (along ? w * (2 + n * 0.8) : w * 1.3 - Math.abs(u) * 1.0);
+        if (y > ridge(x) - 9) continue;
         const wz = wallZ(x, y), z = wz + 0.8;
         if (Math.abs(wallZ(x - 1.25, y) - wz) > 1 || Math.abs(wallZ(x + 1.25, y) - wz) > 1) continue;   // 岩柱边、缝口的陡坎：网格和 wallZ 差得多，会被埋或悬空
         if (height(x, z) > y - 2) continue;
@@ -322,7 +335,7 @@ export function buildPlants(stage) {
   // 后壁中段的林带（参考图建筑群后上方：一条斜着往右上走的岩台 / 斜坡上成排站着深色的针叶树和灌木丛）。
   // 沿 WALL_GROVES 的折线撒：离折线越远越稀，低频噪声分丛；树根贴在壁面外 2.5 米（取上方几米里最靠外的壁面）。
   for (const G of WALL_GROVES) {
-    const R = rng(G.seed), F = { id: G.id, shadow: true }, half = G.width / 2;
+    const R = rng(G.seed), F = { id: G.id, shadow: false }, half = G.width / 2;
     for (let i = 0; i + 1 < G.pts.length; i++) {
       const [x0, y0] = G.pts[i], [x1, y1] = G.pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(L / G.step);
       for (let k = 0; k < n * G.per; k++) {
@@ -343,18 +356,103 @@ export function buildPlants(stage) {
     }
   }
 
+  // 崖顶背光的冷杉林，山口两边矮，山脊上密。
+  const crestRand = rng(541);
+  for (let i = 0; i < 1900; i++) {
+    const R = crestRand;
+    const x = -315 + R()*740, y = ridge(x) - 5 - R()*26;
+    if (x>209 && x<259) continue;
+    const h = (11 + 25*R()) * (1-.51*sstep(42,174,x)*(1-sstep(250,338,x)));
+    const z = wallZ(x,y) + R()*14;
+    add({ id:'rim', shadow:false }, x,y,z,h,'c',pick(K.conTall,R()),rampTint('coniferDark',R()),R,.5);
+  }
+
+  // 跃过两道陡坎的针叶林。从谷底看是狭长的岛，打碎裸露的岩沿。
+  const bankRand = rng(640);
+  for (let i=0; i<1750; i++) {
+    const R=bankRand, right=i%3===0;
+    const x=right ? 145+R()*84 : -380+R()*308;
+    const z=right ? 135+R()*153 : 126+R()*231;
+    const y=height(x,z), h=7+18*R();
+    if ((right && x/(800-z)<.243) || (!right && x/(800-z)>-.265) || y < -110 || !visible(x,y,z,h)) continue;
+    const conifer=right || x/(800-z)>-.30 || R()<.21;
+    add({id:right?'right-bank':'left-bank',massif:right?'right':'left'},x,y-.6,z,h,conifer?'c':'b',
+      pick(conifer?K.conTall:K.brClump,R()),rampTint(conifer?'conifer':'slopeWarm',R()),R,.48);
+  }
+
+  // 近岸林冠中露出几棵高杉，梢头透光，树根埋在暗坡里。
+  for(let i=0;i<74;i++){
+    const R=bankRand, x=-216+R()*143, z=207+R()*77;
+    const y=height(x,z), h=15+R()*31;
+    if (y< -93 || x/(800-z)>-.147) continue;
+    add({id:'left-fir'},x,y-1,z,h,'c',pick(K.conOld,R()),rampTint('conifer',R()),R,.44);
+  }
+  // 深谷里只有零星树梢伸入瀑布下方的雾气。
+  for (let i=0;i<85;i++) {
+    const R=bankRand, x=137+R()*48, z=122+R()*138;
+    const y=height(x,z);
+    if(y> -65 || x/(800-z)<.211) continue;
+    add({id:'right-fir',massif:'right'},x,y-1,z,10+R()*23,'c',pick(K.conTall,R()),rampTint('coniferDark',R()),R,.4);
+  }
+  // 穿破阴影边缘的一列细杉，遮住近岸整齐的林冠。
+  for (let i=0;i<69;i++) {
+    const R=bankRand, x=-176+R()*126, z=248+R()*62;
+    const y=height(x,z);
+    if(y< -105 || y>44) continue;
+    add({id:'left-shade'},x,y-.7,z,13+R()**2*41,'c',pick(K.conOld,R()),TINTS.coniferBlue,R,.46);
+  }
+  // 倒石坡的石缝里长的矮松。
+  const scrubRand = rng(334);
+  for(let i=0;i<660;i++){
+    const R=scrubRand, x=-63+R()*136, z=-190+R()*42, y=height(x,z);
+    if (y < 12 || z < wallZ(x,y)) continue;
+    add({id:'talus-firs'},x,y-.6,z,5+R()*16,'c',pick(K.conTall,R()),rampTint('coniferWarm',R()),R,.45);
+  }
   // 点名的大树
   for (const [i, hch] of HEROES.entries()) {
     const R = rng(900 + i), y = height(hch.x, hch.z);
     add({ id: hch.id || 'left-hero', shadow: true }, hch.x, y - 0.8, hch.z, hch.h, 'c', hch.tile || 'sprA', rampTint('conifer', hch.tint ?? 0.1), R, 0.35);
   }
 
+  // 林冠继续向左延伸至开场画框以外，围住两处出露的岩石。
+  for (let i=0;i<980;i++){
+    const R=bankRand, x=-410+R()*184, z=142+R()*116;
+    const y=height(x,z);
+    if (y<45 || !visible(x,y,z,24)) continue;
+    add({id:'left-brush',massif:'left'},x,y-.5,z,9+R()*21,'b',
+      pick(K.brRound,R()),rampTint('leftWarm',R()),R,.42);
+  }
   const tPlace = performance.now();
 
   const root = new THREE.Group(); root.name = 'plants';
   // 树冠的体积：受光的冠顶偏暖、冠心和下半暗而偏冷（parts/gnarled.js 的 goldenFoliage；这个镜头是侧逆光，金边压得很弱）
-  const trees = goldenFoliage(impostors(stage, atlas, all, { eye }), 'impostor', LOOK.gold);
+  const trees = goldenFoliage(impostors(stage, atlas, all, { eye, bias: -.75 }), 'impostor', LOOK.gold);
   trees.name = 'trees'; trees.userData.count = all.length;
+  // 图集在远处缩小时丢失小枝形成的明暗。用树自身的 UV 补回斑驳的细节。
+  const size = 128, data = new Uint8Array(size*size);
+  const R = rng(177);
+  for (let i=0;i<data.length;i++) data[i]=255*R();
+  const flecks = new THREE.DataTexture(data,size,size,THREE.RedFormat);
+  flecks.wrapS = flecks.wrapT = THREE.RepeatWrapping;
+  flecks.magFilter = THREE.LinearFilter;
+  flecks.minFilter = THREE.LinearMipmapLinearFilter;
+  flecks.generateMipmaps = true;
+  flecks.needsUpdate = true;
+  for (const mesh of trees.children) {
+    const mat = mesh.material, compile = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+    mat.customProgramCacheKey = () => key + '-canopy';
+    mat.onBeforeCompile = (sh, renderer) => {
+      compile.call(mat, sh, renderer);
+      sh.uniforms.uFlecks = {value:flecks};
+      sh.fragmentShader = sh.fragmentShader
+        .replace('void main() {','uniform sampler2D uFlecks;\nvoid main() {')
+        .replace('#include <opaque_fragment>',`
+          vec2 p = vQuv + vTintA.a;
+          float leaf = texture2D(uFlecks,p*.49).r + .78 * texture2D(uFlecks,p*.156).r;
+          outgoingLight *= clamp(.85 + 1.6*(leaf-.89),.18,2.3);
+          #include <opaque_fragment>`);
+    };
+  }
   root.add(trees);
   for (const kind of ['cone', 'blob', 'low']) {
     if (!cast[kind].length) continue;

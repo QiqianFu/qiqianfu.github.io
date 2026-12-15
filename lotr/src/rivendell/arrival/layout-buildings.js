@@ -20,28 +20,28 @@ import { onY } from '../parts/frame.js';
 export const COMP = {
   // 第五轮：新太阳（更低、更偏左后、更粉橙）下按 light 的建议回调，基本回到 1 附近
   lift: { 'skin:stone': [1.1, 1.08, 1.05], 'skin:stoneW': [1.1, 1.08, 1.05], 'skin:paving': [1.05, 1.03, 1.0], 'plaza:paving': [1, 1, 1], 'skin:bluewood': [1, 1, 1] },
-  hallRoof: [1, 1, 1],
-  shellRoof: [1, 1, 1],
+  hallRoof: [0.88, 0.79, 0.68],
+  shellRoof: [0.84, 0.8, 0.78],
   ledge: [1.25, 1.2, 1.12],
 };
 
 const BUILDINGS = [
   // 中右偏上：弧顶长屋，朝镜头一面两个大半圆拱（参考图 x 54–66%，屋脊 y≈22%，台基 y≈33%）
-  { id: 'B6', kind: 'vaultHall', at: [0.622, 0.335, 285], rot: -8, pad: 22,
+  { id: 'B6', kind: 'vaultHall', at: [0.631, 0.335, 285], rot: -8, pad: 22,
     p: { length: 30, depth: 13, wallH: 6.5, rise: 5, arches: 2, archSpan: 9, archSpring: 1.0, podium: 1.2 },
     // 参考图里这座厅几乎全是屋面：x 56–69%，檐口 y≈29%、屋脊 y≈17%，墙只是檐下一排细柱廊；屋面是浅奶油色的一大片弓形弧顶，左端往左下斜（半圆后殿），
     // 朝镜头一面两个半圆大洞口（x 59.5–63.5%、64.5–68.5%）从檐口切进屋面，洞里是亮的花格和细柱（不是黑洞）。
     // 所以 look 里改成：长 37、进深 20、墙高 4（檐下 9 个小拱的柱廊）、弓高 9；大洞口半径 5.5、坐在檐口上、洞里是花格（glass）。
     //   第三轮（用户纠正）：它是亭式的——一圈细柱撑起那片大屋面，底下就是平台，没有墙、没有室内；两个大半圆拱是敞开的洞，能看穿到里面的柱和后面的光。
     //   第四轮：屋面放缓——屋脊往后挪 6 米（ridgeZ），朝镜头的前坡长 16 米、约 25°，檐口低（柱高 5）、出檐 2 米，像一对舒展的翅膀；屋面偏粉的浅奶油色。
-    look: { length: 30, depth: 20, wallH: 5, rise: 7, ridgeZ: -6, over: 2.0, profile: 'gable', roofTint: COMP.hallRoof, apse: [], hip: [-1], hipSlope: 1.6, open: { bay: 3.4, r: 0.24, rows: 1 },
-      lunettes: { xs: [-6.6, 4.0], r: 4.3, out: 0.15, lift: -0.3, cut: true }, roof: 'cream', below: 2, colKey: 'ivory' } },
+    look: { length: 28, depth: 19, wallH: 5.25, rise: 6.75, ridgeZ: -6, over: 2.0, profile: 'gable', roofTint: COMP.hallRoof, apse: [], hip: [-1], hipSlope: 1.6, open: { bay: 3.4, r: 0.24, rows: 1 },
+      lunettes: { xs: [-6.6, 4.0], r: 4.0, out: 0.15, lift: -1.4, cut: true }, roof: 'cream', below: 2, colKey: 'ivory' } },
   // 长屋后上方更高的一段小屋面（参考图 x 57–65%，y 14–22%：长屋背后还有一片浅色的四坡屋面，小钟楼坐在它前沿）
-  { id: 'B6-upper', kind: 'vaultHall', at: [0.613, 0.302, 302], rot: -8, pad: 0,
-    p: { length: 15, depth: 10, wallH: 8, rise: 4.5, arches: 4, archSpan: 2.2, archSpring: 2.2, podium: 0 },
-    look: { profile: 'gable', roofTint: COMP.hallRoof, hip: [-1, 1], hipSlope: 1.3, roof: 'cream', below: 8, colonnade: { n: 4, w: 2.2, spring: 2.2 } } },   // 第五轮：缩短到 15 米，两端不再从长屋屋面两侧露出暗墙
+  { id: 'B6-upper', kind: 'vaultHall', at: [0.637, 0.275, 302], rot: -8, pad: 0,
+    p: { length: 22, depth: 16, wallH: 8.5, rise: 4.6, arches: 4, archSpan: 2.2, archSpring: 2.2, podium: 0 },
+    look: { profile: 'gable', roofTint: COMP.hallRoof, hip: [-1, 1], hipSlope: 2.55, ridgeZ: -5, roof: 'cream', below: 8, colonnade: { n: 4, w: 2.2, spring: 2.2 } } },
   // B6 背上的小钟楼（圆顶），参考图 (61%, 16–24%)
-  { id: 'B6-belfry', kind: 'tower', at: [0.618, 0.335, 296], rot: 0, pad: 0,
+  { id: 'B6-belfry', kind: 'tower', at: [0.635, 0.342, 296], rot: 0, pad: 0,
     p: { w: 3.4, h: 19, sides: 8, roof: { kind: 'onion', h: 3.6, over: 0.3 }, belfry: 2.2 }, look: { roof: 'cream' } },
   // 长屋右边带大尖窗的山墙厅，参考图 x 65–70%，山尖 y≈19%
   { id: 'B6a', kind: 'gableHouse', at: [0.712, 0.305, 289], rot: -14, pad: 12,
@@ -62,16 +62,16 @@ const BUILDINGS = [
   // 最右边远处的长屋（大半被树挡住），参考图 x 88–100%，y 10–20%
   { id: 'B1a', kind: 'gableBag', at: [0.95, 0.205, 365], rot: -20, pad: 14, p: { w: 24, d: 10, wallH: 8, roofH: 6 }, look: { roofTint: [0.62, 0.66, 0.74] } },
   // 中左：带尖顶小塔的一组（B3 一类），塔尖参考图 (42.5%, 29%)
-  { id: 'B3', kind: 'tower', at: [0.446, 0.47, 250], rot: 0, pad: 8,
+  { id: 'B3', kind: 'tower', at: [0.445, 0.456, 250], rot: 0, pad: 8,
     p: { w: 4.4, h: 10.5, sides: 8, roof: { kind: 'bell', h: 6.5, over: 0.5 }, belfry: 2.0 }, look: { roofTint: [0.56, 0.62, 0.74] } },
   // 塔左边的浅色大坡屋顶，参考图 x 37–42%，y 36–43%
   //   参考图里它是一大片往前弯下来的浅色弧形屋面（像一把打开的扇子）：弧顶长屋转过来，半圆后殿的那一头朝镜头，屋面提亮
   { id: 'B3a', kind: 'vaultHall', at: [0.404, 0.452, 258], rot: 62, pad: 12, p: { length: 20, depth: 12, wallH: 3.5, rise: 4.5, arches: 0, archSpan: 2, archSpring: 1 },
     look: { profile: 'segment', apse: [1], colonnade: { n: 5, w: 2.0, spring: 1.4 }, over: 1.4, roof: 'cream', roofTint: COMP.shellRoof, below: 3 } },
   // 塔后面的深色屋顶长屋，参考图 x 40–49%，y 29–33%
-  { id: 'B3b', kind: 'gableBag', at: [0.452, 0.34, 305], rot: -6, pad: 14, p: { w: 22, d: 8, wallH: 5, roofH: 4 }, look: { wall: 'bluewood', roofTint: [0.42, 0.48, 0.60] } },
+  { id: 'B3b', kind: 'gableBag', at: [0.455, 0.365, 305], rot: -6, pad: 14, p: { w: 22, d: 8, wallH: 5, roofH: 4 }, look: { wall: 'bluewood', roofTint: [0.42, 0.48, 0.60] } },
   // 塔后面更远的一组尖顶房子（参考图 x 46–52%，y 25–32%）
-  { id: 'B3d', kind: 'gableHouse', at: [0.488, 0.318, 318], rot: 20, pad: 8,
+  { id: 'B3d', kind: 'gableHouse', at: [0.488, 0.36, 318], rot: 20, pad: 8,
     p: { width: 9, length: 12, wallH: 6, roofH: 6 }, look: { wall: 'bluewood', roofTint: [0.46, 0.52, 0.64], floors: [0, 4], apexSpire: { w: 1.6, h: 2.5, roof: 3 } } },
   // 塔下方朝镜头的山墙屋（带挑台），参考图 x 40–47%，y 40–52%
   //   第四轮：原来在桥后面（0.448, 0.535, 238），和拱桥叠在一起读成一栋带大黑拱门的屋；挪到塔边更高更远的岩台上，让位给石拱桥
@@ -122,13 +122,7 @@ export const S = (u, v, y) => onY(CAM, u, v, y);
 export const COMPLEX = {
   ledges: [
     // 门楼脚下的岩台（参考图 x 32–43%，y 60–70%：门楼坐在一块浅色的岩头上）
-    { id: 'R-gate', on: [0.372, 0.655, 41.5], r: [14, 7], rot: -8, seed: 1 },
-    // 第三轮：门楼和桥底下那片光滑的大草坡（参考图 x 40–56%，y 55–70% 是岩石台地、小路和树）：几块低的浅色岩台
-    { id: 'R-slope1', on: [0.432, 0.652, 51.8], r: [8, 4], rot: -10, seed: 21, shade: 0.62 },
-    { id: 'R-slope2', on: [0.477, 0.632, 55.0], r: [9, 4.5], rot: 8, seed: 22, shade: 0.62 },
-    { id: 'R-slope3', on: [0.522, 0.612, 57.3], r: [7, 4], rot: -6, seed: 23, shade: 0.62 },
-    { id: 'R-slope4', on: [0.452, 0.688, 54.6], r: [6, 3.5], rot: 14, seed: 24, shade: 0.62, sat: 1 },
-    // 中间的浅色岩台：从广场一级级升到长屋左边（参考图 x 46–56%，y 30–47% 的大片裸岩）
+    { id: 'R-gate', on: [0.36, 0.655, 41.5], r: [12, 6], rot: -8, seed: 1, shade: 0.21, sat: 0 },
     { id: 'R-mid1', c: [-2.6, 52.0, -252.5], on: [0.488, 0.455, 50.5], r: [11, 7], rot: 10, seed: 3 },
     { id: 'R-mid2', on: [0.505, 0.395, 54.0], r: [12, 8], rot: -6, seed: 4, paved: true },
     { id: 'R-mid3', on: [0.515, 0.335, 57.5], r: [15, 10], rot: 4, seed: 5, paved: true },
@@ -175,11 +169,11 @@ export const COMPLEX = {
   //   下层连续的石砌体块（3 个高尖拱门洞、粗石墩、右端方角墩），中间一整块等高的露台（花格石栏杆），上层露台上 4 个同样大小、底面同高、几乎相接的风帽；
   //   左边露台同高接出一条平的、略带弧的走道（矮拱、带尖饰的栏杆）通到左后方的小亭阁（far）；右边露台直接接单跨石拱桥（bridge.fromPlat: 'gate'）。
   //   底面 y = 42.5 正好是岩台 R-gate 的顶面。
-  gate: { style: 'hall', on: [0.366, 0.633, 41.5], rot: -52, length: 15, depth: 5.0, baseH: 8.5, arches: 3, hoods: 4, colH: 2.6, hoodH: 4.6, hoodYaw: 20, below: 6,   // 第七轮：风帽重写（gallery.js），开口与拱洞同向
+  gate: { style: 'hall', on: [0.353, 0.633, 41.5], rot: -49, length: 15, depth: 5.0, baseH: 8.5, arches: 3, hoods: 4, colH: 2.6, hoodH: 4.6, hoodYaw: 20, below: 6,   // 第七轮：风帽重写（gallery.js），开口与拱洞同向
     key: 'stone', trimKey: 'ivory', hood: 'roof', far: { at: [-22, -3], rot: 30, length: 5.5, depth: 4.4, bulge: 2.0 } },
   // 门楼右端到广场的单跨拱桥（参考图 x 41–50%，桥面 y 55–59%，拱洞 y 60–67%）
   //   第六轮：两端都落在平台上——左端是门楼露台的右端、右端是小广场 P1 的边（桥面从左到右略微上升 49.5 → 49.8）；实心石栏板
-  bridge: { fromPlat: 'P-gl', toPlat: 'P1', width: 4.2, rise: 3.0, springDrop: 2.0, parapet: 'solid', abut: 0.6 },
+  bridge: { fromPlat: 'P-gl', toPlat: 'P1', width: 3.4, rise: 2.1, springDrop: 2.0, parapet: 'solid', abut: 0.6 },
   viaducts: [
     // 长屋下斜着往右上升的高架拱廊（参考图 x 60–69%，桥面 y 40 → 31%）
     //   第五轮：换成自己的 arcadeRun（gallery.js）——一长串高而窄、通透的半圆拱（开间 2.5 米、墩 0.55 米），往左下多伸一段；参考图约十几孔

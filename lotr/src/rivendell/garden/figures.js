@@ -1,34 +1,35 @@
 // 图三的人物：比尔博（近景档），在弧形石铺平台上背着手踱步，看见鸟飞过，仰头目送。
 // 导出 build(stage) → { group, update(t) }、bilboMotion、makeRoute、TIMELINE。依赖：layout.js（LAYOUT.bilbo、SHOT）、layout-figures.js（bilboRoute）、
-// birds.js（lead：鸟的位置，注视的目标）、terrain.js（height、onPlatform）、../people.js。
+// birds.js（gazeTarget：随飞鸟变化的头部朝向目标）、terrain.js（height、onPlatform）、../people.js。
 //
 // 身体怎么来的（见 ../people.js 的说明）：每一层是一批沿骨架摆的圆台 / 压扁的球融成的隐式曲面，取等值面成网格——
 //   头颈（5.5 mm 的格子）、卷发（约 160 绺短发卷贴在头皮上，外加几段翘出来的）、外套（躯干 + 两袖 + 掏空的下摆 + 领子，带衣褶）、裤子（到小腿中间，裤脚掏空）、
 //   两条小腿和赤脚（有脚趾，脚背一层小卷的毛）、两只手（分开的四指和拇指）。层与层互相套着，下摆、袖口、裤脚都是真的边。
-// 动作（都是 t 的纯函数，周期 10 秒，首尾相接；时间线见下面的 TIMELINE）：
-//   路线是两段"匀着拐弯"的曲线（出去、回来），根沿路线按速度曲线走；落脚点由"着地后单脚支撑中点时身体在哪"算出，支撑时前脚掌钉死（腿是逆解），
+// 动作（都是 t 的纯函数，镜头外保留弹簧的预热时间；时间线见下面的 TIMELINE）：
+//   路线是一段匀着拐弯的曲线，根沿路线按速度曲线走；落脚点由"着地后单脚支撑中点时身体在哪"算出，支撑时前脚掌钉死（腿是逆解），
 //   摆动时沿弧线挪，脚跟先着地再放平、离地前蹬起脚跟。骨盆往承重的脚挪（弹簧）、双脚着地时最低、随跨步扭转和侧倾，肩反着转；双手一直背在身后（腕的逆解目标跟着腰）。
-//   注视：鸟的位置（birds.js）换到胸的坐标里直接解出颈、头的转角，头真的对着鸟（误差几度，来自 0.06 秒的反应滞后）；颈有极限，超出的由肩（弹簧，慢一拍）、再由脚下碾转补。
+//   注视：鸟的位置（birds.js）换到胸的坐标里直接解出颈、头的转角，头部对注视目标的反应滞后 0.06 秒；颈有极限，超出的由肩（弹簧，慢一拍）、再由脚下碾转补。
 // 材质两份（头发一份、其余一份），都只受场景里的太阳和天光：包裹漫反射让背光面不死、掠射角的绒边、头发迎光的薄边透出红金色（见 ../people.js 的 figureMaterial）。
 import * as THREE from 'three';
 import { LAYOUT, SHOT } from './layout.js';
 import { height, onPlatform } from './terrain.js';
 import * as PP from '../people.js';
+import { BEATS } from './shot.js';
 import { bilboRoute } from './layout-figures.js';
-import { lead as birdAt } from './birds.js';
+import { gazeTarget as birdAt } from './birds.js';
 
 const B = PP.B, D = Math.PI / 180;
 // 反照率（线性）。外套是看得出颜色的酒红（参考图背光面也读得出红），头发是红褐、卷尖偏金
-const COAT = [0.20, 0.028, 0.026], COAT_DARK = [0.09, 0.011, 0.012], TROUSERS = [0.30, 0.135, 0.028], WAISTCOAT = [0.07, 0.065, 0.028], SHIRT = [0.36, 0.31, 0.22];
-const HAIR = [0.22, 0.085, 0.032], HAIR_TIP = [0.46, 0.22, 0.08], SKIN = [0.50, 0.315, 0.22], FOOT_FUR = [0.16, 0.08, 0.035];
+const COAT = [0.076, 0.010, 0.008], COAT_DARK = [0.09, 0.011, 0.012], TROUSERS = [0.43, 0.19, 0.05], WAISTCOAT = [0.17, 0.12, 0.055], SHIRT = [0.88, 0.78, 0.60];
+const HAIR = [0.22, 0.085, 0.032], HAIR_TIP = [0.46, 0.22, 0.08], SKIN = [1.05, 0.61, 0.39], FOOT_FUR = [0.16, 0.08, 0.035];
 
 /** 比尔博的体型：盖掉 KINDS.hobbit 的几项（身高的倍数）。 */
-export const BILBO_BODY = { leg: 0.495, foot: 0.165, head: 0.168 };
+export const BILBO_BODY = { leg: 0.47, sh: 0.105, limb: 1.02, foot: 0.165, head: 0.168, arm: 0.31 };
 
 /** 比尔博的各层（近景档）。返回 { rig, layers, occ（环境遮蔽用的体块） }。 */
 export function bilboLayers() {
   // 比例：在霍比特人体型表上把腿放长一点、脚收小一点（原来腿短、脚大，躯干显得长；参考图里他腿是直的、步子大）
-  const rig = PP.makeRig('hobbit', 1.045, BILBO_BODY), { P, J, hipY, shY, T, H } = rig, sc = H / 1.045;
+  const rig = PP.makeRig('hobbit', 1.061, BILBO_BODY), { P, J, hipY, shY, T, H } = rig, sc = H / 1.045;
   const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
   const noise = (p, f) => PP.vnoise(p[0] * f + 7.3, p[1] * f + 1.9, p[2] * f + 4.1);
   const layers = [];
@@ -40,10 +41,10 @@ export function bilboLayers() {
       const s = P.head, y = (p[1] - rig.chinY) / s, k = 0.94 + 0.12 * noise(p, 90);
       // 脸颊、鼻尖、耳朵略红；眼窝和唇缝压暗一点（看不清五官，只要侧面的明暗关系）
       const blush = Math.exp(-(((y - 0.36) / 0.10) ** 2)) * PP.sstep(0.05, 0.2, p[2] / s) * 0.35 + (Math.abs(p[0]) > 0.3 * s ? 0.3 : 0);
-      c[0] *= k * (1 + 0.10 * blush); c[1] *= k * (1 - 0.16 * blush); c[2] *= k * (1 - 0.18 * blush);
-      const eye = Math.exp(-(((y - 0.50) / 0.035) ** 2) - (((Math.abs(p[0]) - 0.13 * s) / (0.07 * s)) ** 2)) * PP.sstep(0.22, 0.3, p[2] / s);
+      c[0] *= k * (1 + 0.27 * blush); c[1] *= k * (1 - 0.16 * blush); c[2] *= k * (1 - 0.18 * blush);
+      const eye = Math.exp(-(((y - 0.50) / 0.047) ** 2) - (((Math.abs(p[0]) - 0.13 * s) / (0.07 * s)) ** 2)) * PP.sstep(0.22, 0.3, p[2] / s);
       const mouth = Math.exp(-(((y - 0.235) / 0.012) ** 2)) * PP.sstep(0.26, 0.33, p[2] / s) * PP.sstep(0.10, 0.06, Math.abs(p[0]) / s);
-      const d = 1 - 0.38 * eye - 0.18 * mouth; c[0] *= d; c[1] *= d * d; c[2] *= d * d;
+      const d = 1 - 0.75 * eye - 0.42 * mouth; c[0] *= d; c[1] *= d * d; c[2] *= d * d;
     } });
 
   // ---- 卷发
@@ -65,7 +66,7 @@ export function bilboLayers() {
     const [, f, hb] = PP.arm(s), w = J[hb], dir = rig.dir[hb];
     carve.push({ a: add(J[f], dir, rig.fa * 0.80), b: add(w, dir, 0.03), r: rig.R.fore[1] + 0.006 * sc });   // 袖口掏开
   }
-  const skirt = PP.skirtPrims(rig, d, hemY, { flare: 0.046 * sc, thick: 0.017 * sc });
+  const skirt = PP.skirtPrims(rig, d, hemY, { flare: 0.034 * sc, thick: 0.017 * sc });
   coat.push(...skirt.prims); carve.push(...skirt.carve);
   const cn = J[B.neck], cr = rig.R.neck + 0.016 * sc;
   for (let i = 0; i < 10; i++) {   // 领子：绕脖子一圈，后面高、前面低并敞开
@@ -90,10 +91,10 @@ export function bilboLayers() {
     paint(p, n, c) {
       const y = p[1], k = 0.86 + 0.28 * noise(p, 55), f = n[2] > 0.25 && p[2] > 0 ? 1 : 0;
       c[0] *= k; c[1] *= k; c[2] *= k;
-      if (f && y > hemY && y < shY - 0.012) {
+      if (f && y > hemY && y < shY + 0.02) {
         // 前襟：敞开的一道缝，胸口露出马甲和衬衫的 V 形
-        const v = (y - (hipY + 0.50 * T)) / (0.40 * T), half = 0.004 + (v > 0 ? 0.034 * Math.min(1, v) : 0), ax = Math.abs(p[0]);
-        if (ax < half) { const q = v > 0.8 ? SHIRT : WAISTCOAT, m = v > 0 ? 1 : 0.6; c[0] += (q[0] - c[0]) * m; c[1] += (q[1] - c[1]) * m; c[2] += (q[2] - c[2]) * m; if (v <= 0) { c[0] = COAT_DARK[0]; c[1] = COAT_DARK[1]; c[2] = COAT_DARK[2]; } }
+        const v = (y - (hipY + 0.50 * T)) / (0.40 * T), half = 0.017 + 0.029 * Math.max(0, v - 0.44), ax = Math.abs(p[0]);
+        if (ax < half) { const q = v > 0.43 + ax * 14 ? SHIRT : WAISTCOAT, m = v > 0 ? 1 : 0.6; c[0] += (q[0] - c[0]) * m; c[1] += (q[1] - c[1]) * m; c[2] += (q[2] - c[2]) * m; if (v <= 0) { c[0] = COAT_DARK[0]; c[1] = COAT_DARK[1]; c[2] = COAT_DARK[2]; } }
       }
       const edge = PP.sstep(hemY + 0.012, hemY, y) * 0.25; c[0] *= 1 - edge; c[1] *= 1 - edge; c[2] *= 1 - edge;
     } });
@@ -132,35 +133,24 @@ export function bilboLayers() {
 }
 
 // =====================================================================================================
-// 动作：踱步 → 看见鸟、猛一抬头 → 站住、目光跟着鸟从右上转到左上（头、肩、整个身子依次转过来）→ 低头、往回绕一圈走回起点
+// 动作：踱步 → 看见鸟、猛一抬头 → 站住、目光跟着鸟从右上转到左上（头、肩、整个身子依次转过来）→ 保持仰望至切出
 // =====================================================================================================
-/**
- * 时间线（秒，循环 10 秒）：
- *   0.0–2.55  双手背在身后，平视前方，悠闲地走（约 0.55 米 / 秒，每步 0.55 秒）：0.5 秒正背对镜头往里走（参考图一），边走边往右拐，2 秒起侧身朝右
- *   2.3       鸟从画面右上方进来；2.55 他猛一抬头（快、略冲过头再回一点），身子随即往后一仰；2.62 起脚步放慢
- *   3.05, 3.6 两步收住（第二步是并步），3.7 站定；3.0 前后侧身朝右、迈着步仰头看右上方的鸟（参考图二）
- *   3.3–5.0   鸟从他头顶前方掠过、往左边兜一圈：头先跟、肩随后、3.7 起整个身子跟着转（4.0 右脚、4.6 左脚、5.2 右脚三小步碾转），5.3 正面朝镜头
- *   5.3–6.5   正面朝镜头、仰头朝左上看着鸟（6.0 对参考图三）；6.0 后鸟一冲往左飞出画面，6.5 起步，目光还追着鸟
- *   6.7–7.3   低下头、平视；往镜头这边、往左绕一个弯走回起点，9.5–10 拐成背对镜头，接上下一圈
- */
-export const TIMELINE = { notice: 2.55, stop: 3.7, turn: [3.6, 4.9], release: [6.7, 7.3], go: 6.5, accel: 0.7, period: 10 };
-/** 落脚：[着地时刻, 哪只脚（1 左 / -1 右）, 类型]。w 走、c 并步收住、p 原地碾转（q 是碾转的最后一步）、s 起步。脚不着地的那段（摆动）在着地之前 swing 秒。 */
+// 在镜头外给弹簧留出预热、回落的时间，避免周期采样把落幅带到起幅。
+export const TIMELINE = { notice: BEATS.look, stop: BEATS.stop, turn: [BEATS.turn, 3.22], period: SHOT.duration + 3 };
 const STEPS = [
-  [0.3, 1, 'w'], [0.85, -1, 'w'], [1.4, 1, 'w'], [1.95, -1, 'w'], [2.5, 1, 'w'], [3.05, -1, 'w'], [3.6, 1, 'c'],
-  [3.95, -1, 'p'], [4.45, 1, 'p'], [4.85, -1, 'q', 4.9],
-  [7.0, 1, 's'], [7.55, -1, 'w'], [8.1, 1, 'w'], [8.65, -1, 'w'], [9.2, 1, 'w'], [9.75, -1, 'w'],
+  // 着地时刻、脚（+1 左）、步型、可选的取落脚点时刻
+  [-0.76, 1, 'w'], [-0.23, -1, 'w'], [0.35, 1, 'w'], [0.9, -1, 'w'],
+  [1.43, 1, 'w'], [1.93, -1, 'w', 2.38], [2.48, 1, 'c', 2.52],
+  [2.88, -1, 'p', 3.14], [3.28, 1, 'q', 3.36],
 ];
 /** 各类步子的参数：swing 摆动时长；lift 抬脚高度（米）；off 蹬地时脚跟抬起的角度（度）；land 落地时脚尖翘起的角度；
  *  place 落脚点取"着地后多少秒"时身体所在处（单脚支撑的中点，脚正好在骨盆下）；lat 两脚间距的一半（米）；toe 脚尖外撇（度）。 */
 const KIND = {
-  w: { swing: 0.42, lift: 0.032, off: 26, land: -13, place: 0.34, lat: 0.070, toe: 5, ho: 0.24 },
+  w: { swing: 0.42, lift: 0.032, off: 26, land: -13, place: 0.34, lat: 0.047, toe: 5, ho: 0.24 },
   c: { swing: 0.42, lift: 0.026, off: 22, land: -7, place: 0.34, lat: 0.085, toe: 9, ho: 0.22 },
-  p: { swing: 0.42, lift: 0.022, off: 10, land: -3, place: 0.35, lat: 0.088, toe: 10, ho: 0.18 },
-  q: { swing: 0.42, lift: 0.020, off: 8, land: -3, place: 0.35, lat: 0.062, toe: 13, ho: 0.18 },   // 碾转的最后一步：两脚收拢、脚尖外撇（站定仰望，参考图三）
-  s: { swing: 0.45, lift: 0.030, off: 14, land: -11, place: 0.34, lat: 0.074, toe: 6, ho: 0.2 },
+  p: { swing: 0.36, lift: 0.022, off: 10, land: -3, place: 0.35, lat: 0.049, toe: 10, ho: 0.18 },
+  q: { swing: 0.42, lift: 0.020, off: 8, land: -3, place: 0.35, lat: 0.048, toe: 13, ho: 0.18 },   // 碾转的最后一步：两脚收拢、脚尖外撇（站定仰望，参考图三）
 };
-let HEEL = 0.125;   // 前脚掌（逆解的钉点）到脚跟着地点的水平距离（米）；bilboMotion 按骨架的脚长重设
-let BALL = 0.097;   // 踝到前脚掌（绑定姿势里）
 
 const ss = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const mj = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (10 - 15 * t + 6 * t * t); };   // 最小加加速度的过渡
@@ -200,44 +190,32 @@ function walkLeg(P0, P1, d0, d1, b = 0) {
   return { len: L, at, bend: a / D };
 }
 
-/**
- * 根（脚下地面上、两脚之间的那一点）的位置和朝向：t 的纯函数。返回 rootAt(t) → { x, z, yaw, v（速度，米 / 秒） }，另有 v0、tDecel、legs。
- * 出去的一段 0 → stop：匀速 v0，从 tDecel 起余弦减速到 0；回来的一段 go → 10：余弦加速到 v0 再匀速。v0 和 tDecel 由两段的长度定，首尾速度相同。
- */
+// 距离按速度积分，切入前沿起始切线延伸。最后一步减速，原地碾转。
 export function makeRoute(R, TL) {
-  const out = walkLeg(R.start, R.stop, R.headStart, R.headStop, R.bOut), back = walkLeg(R.stop, R.start, R.headGo ?? R.headFace, R.headStart - 360, R.bBack);
-  const v0 = back.len / (TL.accel / 2 + TL.period - TL.go - TL.accel), tDecel = 2 * out.len / v0 - TL.stop, Dd = TL.stop - tDecel;
-  const distOut = (t) => t <= tDecel ? v0 * t : t >= TL.stop ? out.len : v0 * (tDecel + (t - tDecel) / 2 + Dd / (2 * Math.PI) * Math.sin(Math.PI * (t - tDecel) / Dd));
-  const distBack = (t) => { const a = TL.accel, s = t - TL.go; return s <= 0 ? 0 : s >= a ? v0 * (a / 2 + s - a) : v0 * (s / 2 - a / (2 * Math.PI) * Math.sin(Math.PI * s / a)); };
-  const unwrapNear = (a, ref) => a + 2 * Math.PI * Math.round((ref - a) / (2 * Math.PI));
-  const r = { x: 0, z: 0, yaw: 0, v: 0 };
+  const out = walkLeg(R.start, R.stop, R.headStart, R.headStop, R.bOut);
+  const tDecel = 2.18, duration = TL.stop - tDecel, v0 = out.len / (tDecel + duration / 2);
   const rootAt = (t) => {
-    const u = ((t % TL.period) + TL.period) % TL.period;
-    if (u < TL.stop) {
-      const q = out.at(distOut(u)); r.x = q.p[0]; r.z = q.p[1]; r.yaw = unwrapNear(q.head, R.headStart * D);
-      r.v = u <= tDecel ? v0 : v0 * (0.5 + 0.5 * Math.cos(Math.PI * (u - tDecel) / Dd));
-      if (u > TL.stop - 0.5) r.yaw = q.head + (R.headStop * D - q.head) * ss((u - TL.stop + 0.5) / 0.5);   // 停下时切线不稳，收到 headStop
-    } else if (u < TL.go) {
-      r.x = R.stop[0]; r.z = R.stop[2]; r.v = 0;
-      r.yaw = (R.headStop + (R.headFace - R.headStop) * mj((u - TL.turn[0]) / (TL.turn[1] - TL.turn[0]))) * D;
-    } else {
-      const q = back.at(distBack(u)); r.x = q.p[0]; r.z = q.p[1];
-      const g = (u - TL.go) / (TL.period - TL.go);
-      r.yaw = unwrapNear(q.head, (R.headFace + (R.headStart - 360 - R.headFace) * g) * D);
-      if (u < TL.go + 0.6) r.yaw = R.headFace * D + (r.yaw - R.headFace * D) * ss((u - TL.go) / 0.6);   // 起步时边走边转过去
-      r.v = u - TL.go < TL.accel ? v0 * (0.5 - 0.5 * Math.cos(Math.PI * (u - TL.go) / TL.accel)) : v0;
-    }
-    return r;
+    const a = Math.max(0, Math.min(1, (t - tDecel) / duration));
+    const dist = v0 * (Math.min(tDecel, t) + duration * (a + Math.sin(Math.PI * a) / Math.PI) / 2);
+    const { p, head } = out.at(dist);
+    const turn = mj((t - TL.turn[0]) / (TL.turn[1] - TL.turn[0]));
+    return {
+      x: p[0] + Math.min(0, dist) * Math.sin(head),
+      z: p[1] + Math.min(0, dist) * Math.cos(head),
+      yaw: head + (R.headFace * D - head) * turn,
+      v: v0 * (1 + Math.cos(Math.PI * a)) / 2,
+    };
   };
-  return { rootAt, v0, tDecel, legs: [out.len, back.len], bends: [out.bend, back.bend] };
+  return { rootAt, v0, tDecel };
 }
 
 /**
  * 脚：每只脚的一串落脚点（世界坐标的前脚掌位置、朝向），支撑时钉死不动，摆动时沿弧线挪到下一个落脚点。
  * 着地时脚跟先着地、脚尖翘起，再以脚跟为轴放平；离地前以前脚掌为轴抬脚跟（蹬地）。返回 footAt(s, t) → { x, z, yaw, heel, lift, w（承重 0..1）, ax, az（踝）}。
  */
-function makeFeet(route, TL) {
-  const P = TL.period, feet = { 1: [], [-1]: [] };
+function makeFeet(route, rig) {
+  const BALL = rig.J[B.toesL][2] - rig.J[B.footL][2], HEEL = 0.65 * rig.P.foot;
+  const feet = { 1: [], [-1]: [] };
   for (const [tc, s, kind, atT] of STEPS) {
     const K = KIND[kind], r = route.rootAt(atT ?? tc + K.place), yaw = r.yaw, fy = yaw + s * K.toe * D;
     const ax = r.x + Math.cos(yaw) * s * K.lat, az = r.z - Math.sin(yaw) * s * K.lat;   // 根的左方 = (cos, -sin)
@@ -245,9 +223,10 @@ function makeFeet(route, TL) {
   }
   const st = { x: 0, z: 0, yaw: 0, heel: 0, lift: 0, w: 1, ax: 0, az: 0 };
   const footAt = (s, t) => {
-    const u = ((t % P) + P) % P, L = feet[s], n = L.length;
-    let i = n - 1; for (let k = 0; k < n; k++) if (L[k].t <= u) i = k;
-    const prev = L[i], next = L[(i + 1) % n], tPrev = prev.t <= u ? prev.t : prev.t - P, tNext = next.t > u ? next.t : next.t + P;
+    const L = feet[s], u = Math.max(t, L[0].t);
+    let i = 0;
+    while (i + 1 < L.length && L[i + 1].t <= u) i++;
+    const prev = L[i], next = L[i + 1] || prev, tPrev = prev.t, tNext = next === prev ? Infinity : next.t;
     const lift0 = tNext - next.K.swing;
     if (u < lift0) {
       // 支撑：先以脚跟为轴放平，最后以前脚掌为轴抬脚跟
@@ -273,11 +252,10 @@ function makeFeet(route, TL) {
   return { footAt, feet };
 }
 
-/** 比尔博的动作（t 的纯函数，周期 10 秒）。birdAt(t) → 鸟的世界坐标（注视的目标）。返回 { pose(t), rootAt, footAt }。 */
+/** 比尔博的动作（t 的纯函数，剪辑点处硬切）。birdAt(t) → 注视目标的世界坐标。返回 { pose(t), rootAt, footAt }。 */
 export function bilboMotion(rig, route, birdAt, ground = 0) {
-  const TL = TIMELINE, P = TL.period, J = rig.J;
-  BALL = J[PP.B.toesL][2] - J[PP.B.footL][2]; HEEL = 0.65 * rig.P.foot;
-  const R = makeRoute(route, TL), F = makeFeet(R, TL), rootAt = R.rootAt, footAt = F.footAt;
+  const TL = TIMELINE, P = TL.period;
+  const R = makeRoute(route, TL), F = makeFeet(R, rig), rootAt = R.rootAt, footAt = F.footAt;
   // 承重的中心（两只脚的踝按承重加权）在根的局部坐标里的左右偏移：骨盆往承重的那只脚挪
   const supportX = (t) => {
     const r = rootAt(t), rx = r.x, rz = r.z, c = Math.cos(r.yaw), s = Math.sin(r.yaw);
@@ -285,38 +263,40 @@ export function bilboMotion(rig, route, birdAt, ground = 0) {
     for (const f of [1, -1]) { const q = footAt(f, t), w = 0.02 + q.w; sw += w; sx += w * ((q.ax - rx) * c - (q.az - rz) * s); }
     return sx / sw;
   };
-  const sway = PP.bakeSpring((t) => supportX(t + 0.12), P, { f: 1.5, z: 0.75, rate: 60 });
+  // 周期缓存末尾存放 t < 0 的支撑脚和躯干状态。
+  const spring = (target, period, opts) => PP.bakeSpring(
+    t => target(t > SHOT.duration + 1 ? t - period : t), period, opts);
+  const sway = spring((t) => supportX(t + 0.12), P, { f: 1.5, z: 0.75, rate: 60 });
   const speed = (t) => rootAt(t).v;
-  const spLag = PP.bakeSpring(speed, P, { f: 1.2, z: 0.6, rate: 60 });
+  const spLag = spring(speed, P, { f: 1.2, z: 0.6, rate: 60 });
   // 注视：鸟相对身体（根）的方位和仰角（近似：头在根的正上方 0.93 米）
   const birdRel = (t) => {
     const r = rootAt(t), b = birdAt(t - 0.06), dx = b[0] - r.x, dy = b[1] - (ground + 0.93), dz = b[2] - r.z, c = Math.cos(r.yaw), s = Math.sin(r.yaw);
     const lx = dx * c - dz * s, lz = dx * s + dz * c;
     return { yaw: Math.atan2(lx, lz), pitch: -Math.atan2(dy, Math.hypot(lx, lz)), lx, ly: dy, lz };
   };
-  // 注意力：看见鸟的那一刻猛地拉满（弹簧欠阻尼：略冲过头再回来），鸟飞远后慢慢放下
-  const attT = (t) => { const u = ((t % P) + P) % P; return u < TL.notice ? 0 : u < TL.release[0] ? 1 : 1 - ss((u - TL.release[0]) / (TL.release[1] - TL.release[0])); };
-  const att = PP.bakeSpring(attT, P, { f: 2.6, z: 0.55, rate: 60 });
-  const att2 = PP.bakeSpring(att, P, { f: 2.0, z: 0.75, rate: 60 });   // 全身"一顿"的反应（比头慢一拍）
+  const attT = t => t >= TL.notice ? 1 : 0;
+  const att = spring(attT, P, { f: 2.6, z: 0.55, rate: 60 });
+  const att2 = spring(att, P, { f: 2.0, z: 0.75, rate: 60 });   // 全身"一顿"的反应（比头慢一拍）
   // 肩（脊柱 + 胸）跟着转：取鸟方位超出 ±25° 的部分的六成（头先转，转不过来了肩才跟），限制在 ±38°；比头慢（弹簧）
   const torsoT = (t) => { const a = Math.min(1.2, Math.max(0, attT(t))); const y = birdRel(t).yaw, ex = Math.sign(y) * Math.max(0, Math.abs(y) - 0.44); return a * Math.max(-0.66, Math.min(0.66, 0.6 * ex + 0.1 * y)); };
-  const torso = PP.bakeSpring(torsoT, P, { f: 1.0, z: 0.85, rate: 60 });
-  const lean = PP.bakeSpring((t) => attT(t) * Math.max(0, -birdRel(t).pitch), P, { f: 1.8, z: 0.85, rate: 60 });
+  const torso = spring(torsoT, P, { f: 1.0, z: 0.85, rate: 60 });
+  const lean = spring((t) => attT(t) * Math.max(0, -birdRel(t).pitch), P, { f: 1.8, z: 0.85, rate: 60 });
   const hy = PP.drift(P, 13, [2, 3, 5]), hp = PP.drift(P, 14, [1, 2, 4]), wind = PP.drift(P, 17, [2, 3, 5]), fl = PP.drift(P, 15, [2, 3]);
   // 双手背在身后：左手握着右手腕（腕的目标点跟着腰，绑定姿势里的坐标）
   const hipY = rig.hipY;
-  const HAND = { 1: [0.045, hipY + 0.035, -0.135], [-1]: [-0.040, hipY + 0.022, -0.147] };
+  const HAND = { 1: [0.033, hipY + 0.07, -0.127], [-1]: [-0.033, hipY + 0.056, -0.14] };
   const pose = {
     root: { pos: [0, 0, 0], yaw: 0 }, pelvis: { d: [0, 0, 0], rot: [0, 0, 0] }, spine: [0, 0, 0], chest: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], skirt: [0, 0, 0],
-    armL: { hand: [0, 0, 0], space: 'spine', pole: [1.0, -0.35, -0.3], wrist: [0, 0, 0], curl: 0.5, twist: 0 },
-    armR: { hand: [0, 0, 0], space: 'spine', pole: [-1.0, -0.35, -0.3], wrist: [0, 0, 0], curl: 0.5, twist: 0 },
+    armL: { hand: [0, 0, 0], space: 'spine', pole: [0.11, -0.68, -0.735], wrist: [0, 0, 0], curl: 0.5, twist: 0 },
+    armR: { hand: [0, 0, 0], space: 'spine', pole: [-0.11, -0.68, -0.735], wrist: [0, 0, 0], curl: 0.5, twist: 0 },
     footL: { p: [0, 0], y: 0, yaw: 0, heel: 0, lift: 0 }, footR: { p: [0, 0], y: 0, yaw: 0, heel: 0, lift: 0 }, breath: 0,
   };
   const qc = new THREE.Quaternion(), q1 = new THREE.Quaternion(), eu = new THREE.Euler(), dv = new THREE.Vector3();
   const rotE = (q, r) => q.setFromEuler(eu.set(r[1], r[0], r[2], 'YXZ'));
   const BOB = STEPS.filter((s) => s[2] !== 'p' && s[2] !== 'q').map((s) => s[0]);
   const fn = (t) => {
-    const u = ((t % P) + P) % P, r = rootAt(u), c = Math.cos(r.yaw), s = Math.sin(r.yaw), br = PP.breath(t, P / 3, 0.15);
+    const u = t, r = rootAt(u), c = Math.cos(r.yaw), s = Math.sin(r.yaw), br = PP.breath(t, P / 3, 0.15);
     const A = att(u), A2 = att2(u), V = r.v / R.v0;
     pose.root.pos[0] = r.x; pose.root.pos[1] = ground; pose.root.pos[2] = r.z; pose.root.yaw = r.yaw;
     // ---- 脚：世界坐标 → 根的局部坐标
@@ -331,13 +311,13 @@ export function bilboMotion(rig, route, birdAt, ground = 0) {
     const sw = sway(u);
     pose.pelvis.d[0] = 0.55 * sw + 0.002 * hy(t);
     pose.pelvis.d[1] = -0.005 * Math.min(1, V * 1.5) - 0.012 * bob * Math.min(1, V * 1.3 + 0.2) + 0.0012 * br - 0.004 * A2;
-    pose.pelvis.d[2] = 0.010 * A2 + 0.004 * V;   // 仰头时胯往前送、身子往后仰（重心不往后掉）
+    pose.pelvis.d[2] = -0.044 * A2 * (1 - ss((u - 2.33) / 0.52)) + 0.010 * A2 + 0.004 * V;   // 仰头时胯往前送、身子往后仰（重心不往后掉）
     const pyaw = Math.max(-0.1, Math.min(0.1, 0.24 * (zs[-1] - zs[1])));
-    pose.pelvis.rot[0] = pyaw; pose.pelvis.rot[1] = (2.0 * V + 1.0 - 5 * A2) * D; pose.pelvis.rot[2] = 1.4 * sw;
+    pose.pelvis.rot[0] = pyaw; pose.pelvis.rot[1] = (2.0 * V + 1.0 - 2 * A2) * D; pose.pelvis.rot[2] = 1.15 * sw - 0.14 * ss((u - 2.8) / 0.65);
     // ---- 上身：走路时略前倾、胸挺着（手背在身后），肩和骨盆反着转；看鸟时肩跟着转、身子往后仰
     const TY = torso(u), LN = lean(u);
-    pose.spine[0] = -0.35 * pyaw + 0.4 * TY; pose.spine[1] = (1.5 * V - 1.5 - 0.08 * LN / D) * D + (-0.004 * br); pose.spine[2] = 0.4 * sw;
-    pose.chest[0] = -0.45 * pyaw + 0.6 * TY; pose.chest[1] = (-4.5 - 3.5 * A2 + 1.5 * (A2 - A)) * D - 0.14 * LN - 0.008 * br; pose.chest[2] = 0.3 * sw;
+    pose.spine[0] = -0.35 * pyaw + 0.4 * TY; pose.spine[1] = (1.5 * V - 1.5 - 0.08 * LN / D) * D + (-0.004 * br); pose.spine[2] = 0.4 * sw - 0.145 * ss((u - 2.8) / 0.75);
+    pose.chest[0] = -0.45 * pyaw + 0.6 * TY; pose.chest[1] = (-3.5 - 1.5 * A2 + 1.5 * (A2 - A)) * D - 0.075 * LN - 0.008 * br; pose.chest[2] = 0.3 * sw;
     // ---- 头：算出胸的朝向，把注视方向换到胸的坐标里，直接解出颈、头的转角（真的对着鸟；超出颈的极限的部分由上面的肩补）
     rotE(qc, pose.pelvis.rot); qc.multiply(rotE(q1, pose.spine)); qc.multiply(rotE(q1, pose.chest));
     const bR = birdRel(u);
@@ -378,7 +358,7 @@ export function build() {
   }
   // 材质：都只受场景里那盏太阳和天光。布和皮肤：包裹漫反射让背光面不死、逆光边上一圈暖的绒边（sheen）；
   // 头发：绒边更亮更金，另加逆光透射——迎着太阳的薄边透出红金色（"被照透"）
-  const body = PP.figureMaterial({ wrap: 0.45, trans: 0.35, rim: 1.0, sheenColor: new THREE.Color(0.55, 0.36, 0.22), sheenRoughness: 0.45 });
+  const body = PP.figureMaterial({ wrap: 0.72, trans: 0.34, rim: 0.45, sheenColor: new THREE.Color(0.22, 0.11, 0.065), sheenRoughness: 0.45 });
   const hair = PP.figureMaterial({ wrap: 0.5, trans: 1.2, rim: 1.4, roughness: 0.8, sheenColor: new THREE.Color(0.75, 0.50, 0.28), sheenRoughness: 0.38 });
   const batch = PP.makeBatch(sink, [rig], [body, hair]);
   for (const [s, n, mi] of groups) batch.mesh.geometry.addGroup(s, n, mi);

@@ -54,7 +54,7 @@ export const RAMPS = {
 // capTop：[x0, x1, z0, y]：这块里的树顶压到 y 以下（免得挡住建筑）；clear：[[x0, x1, z0, z1]…] 这些矩形里不种（瀑布 W6、W7 流过的岩缝）；
 // protect：从镜头看会挡住建筑（房子屏幕框的上 3/4）的树不种；shadow：这片树投不投影（背阴的坡不用投）。
 export const FOREST = [
-  { id: 'left-forest', aerial: true, surface: 5, tone: 0.2, seed: 11, box: [-480, 60, 40, 520], cell: 7.5, density: 1.5, steep: 0.3, gaps: 0.1, pine: 0.03, stands: { scale: 110, open: 0.06, clumpMin: 0.55, crestKeep: 30, veteran: 0.03 }, h: [22, 42], grove: 0.34, broad: 0.78, crestConifer: 0.7, scatter: 0.7, broadH: 0.72, cloud: 0.85, emergent: 1.25, ramp: 'slopeWarm', coniferRamp: 'coniferWarm', patch: 55,
+  { id: 'left-forest', aerial: true, surface: 5, tone: 0.2, seed: 11, box: [-480, 60, 40, 520], cell: 7.5, density: 1.5, steep: 0.3, gaps: 0.1, pine: 0.03, stands: { scale: 110, open: 0.06, clumpMin: 0.55, crestKeep: 30, veteran: 0.03 }, h: [21, 37], grove: 0.34, broad: 0.9, crestConifer: 0.4, scatter: 0.7, broadH: 0.72, cloud: 0.32, emergent: 1.25, ramp: 'slopeWarm', coniferRamp: 'coniferWarm', patch: 55,
     massif: 'left', innerBand: 40, under: 0.1, shade: 0.75, shadow: true },
   { id: 'left-autumn', seed: 16, box: [-200, 20, 120, 330], cell: 4.0, density: 0.75, gaps: 0.35, h: [8, 20], stands: { scale: 70, open: 0.05, clumpMin: 0.6 }, broad: 1, ramp: 'leftGold', patch: 45, variegate: 0.25,
     massif: 'left', crestBand: 42, under: 0.3, shade: 0.4, shadow: true },
@@ -100,12 +100,12 @@ export const WATER_TOPS = [['pool', 12]];
 /** 从镜头看不许被高树（超过 6 米）挡住的瀑布（water.js 的 fallPoints 给出它们的位置，瀑布挪了这里跟着走）。 */
 export const KEEP_FALLS = ['W5', 'W6', 'W7', 'W8'];
 /** 后壁上的小树和灌木：长在岩台（壁面随高度快速后退的地方）和竖向的岩缝（壁面在横向上凹进去的地方）里，成丛出现。 */
-export const WALL_PLANTS = { seed: 17, clusters: 700, box: [-330, 330, 30, 175], ramp: 'wallMix', tree: [0.06, 0.3] };   // tree：成树的比例 = tree[0] + tree[1] × 岩台程度
+export const WALL_PLANTS = { seed: 17, clusters: 1550, box: [-330, 330, 30, 215], ramp: 'wallMix', tree: [0.06, 0.3] };   // tree：成树的比例 = tree[0] + tree[1] × 岩台程度
 /** 后壁中段的林带：pts 折线 [x, y]（壁面上的位置，z 由 wallZ 给），width 林带的竖向宽度（米），step 沿线多少米一段，per 每段几个候选点，
  *  h [最矮, 最高]，conifer 针叶的比例，ramp 阔叶的色带，autumn 阔叶里用秋色的比例。参考图建筑群后上方 u 0.35–0.60、v 0.12–0.32 那一带。 */
 export const WALL_GROVES = [
   { id: 'wall-grove', seed: 41, pts: [[-80, 46], [-35, 60], [10, 74], [55, 90], [100, 106], [140, 118]], width: 46, step: 2, per: 9, h: [12, 26], conifer: 0.7, ramp: 'slopeWarm', autumn: 0.2 },
-  { id: 'wall-grove-hi', seed: 42, pts: [[-150, 96], [-110, 108], [-70, 122], [-20, 134]], width: 22, step: 2.5, per: 6, h: [9, 20], conifer: 0.75, ramp: 'slopeWarm', autumn: 0.1 },
+  { id: 'wall-grove-hi', seed: 42, pts: [[-147, 91], [-110, 108], [-76, 140]], width: 63, step: 2.5, per: 4, h: [9, 17], conifer: 0.75, ramp: 'slopeWarm', autumn: 0.1 },
 ];
 /** 画面左侧最近的几棵大针叶树（构图的一部分）：x、z 是位置，h 树高，tile 树形。 */
 export const HEROES = [
@@ -116,4 +116,4 @@ export const HEROES = [
 
 /** 整体的观感：jitter 每棵树明暗的随机幅度；aerial [近, 远, 最多几成]：远处的树颜色往 aerialTint（相对亮度的倍数，偏蓝灰）拉；
  *  gold：parts/gnarled.js 的 goldenFoliage 参数（glow 冠缘金边，self 冠心和下半的自遮蔽）。 */
-export const LOOK = { jitter: 0.16, aerial: [500, 1300, 0.12], aerialTint: [0.95, 0.97, 1.0], gold: { glow: 0.22, self: 0.55 } };
+export const LOOK = { jitter: 0.16, aerial: [500, 1300, 0.12], aerialTint: [0.95, 0.97, 1.0], gold: { glow: 0.28, self: 0.87 } };

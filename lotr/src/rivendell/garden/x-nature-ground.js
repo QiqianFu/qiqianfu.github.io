@@ -16,21 +16,26 @@ export function pavingWeathered(renderer, opts = {}) {
     base(sh);
     sh.uniforms.uPavWeather = { value: wx };
     sh.fragmentShader = sh.fragmentShader
+      // 弧形边石以内是偏斜的长条板。纵缝趋直，横缝沿斜线错开。
+      .replace('float rr = uPavA.z - r,', 'float rr = max(uPavA.z - r, vPavPos.x + 0.018*vPavPos.z + 0.12),')
+      .replace('th / 6.2831853 * n + pavHash(vec2(ringId, 3.0))', '(-vPavPos.z - 2.43*vPavPos.x) / slabLen + pavHash(vec2(ringId, 3.0))')
+      .replace('2.0 * a / pitch', '1.15 * a / pitch')
+      .replace('sqrt(c)', 'c')
       .replace('uniform vec4 uPavA, uPavB;', 'uniform vec4 uPavA, uPavB;\n        uniform float uPavWeather;')
       .replace('diffuseColor.rgb *= albedo;', /* glsl */`
           {
             // slab to slab: some replaced / less worn slabs are clearly lighter or darker, warmer or greyer
             float hv = pavHash(id + 71.0), hw = pavHash(id + 113.0);
-            albedo *= mix(1.0, 0.80 + 0.36 * hv, uPavWeather);
+            albedo *= mix(1.0, 0.89 + 0.19 * hv, uPavWeather);
             albedo *= mix(vec3(1.0), mix(vec3(1.05, 1.0, 0.92), vec3(0.95, 0.98, 1.02), hw), uPavWeather);
             // stains and wear a few metres across (rain marks, the trodden path is paler)
             float s1 = texture2D(tPavSoil, vPavPos.xz / 19.0 + 0.31).a, s2 = texture2D(tPavStone, vPavPos.xz / 11.0 + 0.57).a;
-            albedo *= mix(1.0, 0.82 + 0.36 * smoothstep(0.25, 0.75, s1 * 0.6 + s2 * 0.4), uPavWeather);
+            albedo *= mix(1.0, 0.89 + 0.23 * smoothstep(0.25, 0.75, s1 * 0.6 + s2 * 0.4), uPavWeather);
             // a warmer, pinkish sandstone than the grey base texture
-            albedo *= mix(vec3(1.0), vec3(1.10, 1.0, 0.88), uPavWeather);
+            albedo *= mix(vec3(1.0), vec3(1.23, 1.0, 0.97), uPavWeather);
             // the radial joints are filled with pale mortar (the reference shows them as thin light lines), the ring joints stay dark
-            float jt = pavLine(dT, jw * 1.1, fwT, slabLen) * step(0.0, ringId);
-            albedo = mix(albedo, vec3(0.66, 0.61, 0.53), jt * uPavWeather);
+            float jt = pavLine(dT, jw * 1.6, fwT, slabLen) * step(0.0, ringId);
+            albedo = mix(albedo, vec3(1.3, 1.1, 0.79), jt * uPavWeather);
             // the rim of each slab is a little darker (dirt held along the joints)
             albedo *= 1.0 - 0.10 * uPavWeather * (1.0 - smoothstep(0.0, 0.25, min(dR, dT)));
           }
@@ -55,12 +60,12 @@ export function natureExtras(stage, { height, onPlatform, streamAt, waterLen }) 
     pts.push({ p: [x, y - 0.03, z], h: 0.35 + 0.5 * R(), dry: 0.4 + 0.5 * R(), droop: off < 0.8 ? 0.45 : 0.2 });
   }
   // 平台外沿（临溪一侧）的石缝和林下：镜头左前方
-  for (let k = 0; k < 160; k++) {
+  for (let k = 0; k < 70; k++) {
     const a = Math.PI * (0.62 + 0.5 * R()), r = PLATFORM.r + 0.25 + 2.5 * R() ** 2;
     const x = PLATFORM.x + Math.cos(a) * r, z = PLATFORM.z + Math.sin(a) * r;
     if (z > -1.5) continue;
     const q = streamAt(x, z); if (q.d < q.w / 2 + 0.3) continue;
-    pts.push({ p: [x, height(x, z) - 0.03, z], h: 0.25 + 0.35 * R(), dry: 0.5 + 0.4 * R() });
+    pts.push({ p: [x, height(x, z) - 0.03, z], h: 0.08 + 0.16 * R(), dry: 0.5 + 0.4 * R() });
   }
   if (!pts.length) return null;
   const t = grassTufts(stage, pts, { seed: 9, loop: SHOT.duration, h: 0.5, per: [1, 3], spread: 0.4, blades: 12, segs: 3, trans: 1.0 });

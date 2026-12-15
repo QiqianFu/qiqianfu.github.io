@@ -70,6 +70,8 @@ export const TERRAIN = {
   /** 只投影、不入画的遮挡板（x-light-shade.js；归 v-light）：y 高度，poly 平面轮廓 [x, z]，wobble 边缘起伏（米）。
    *  谷底上空的一块：flag 让右坡山脊上部受光时，同一深度的谷底河滩也被放开了，用它压回阴影（W5 脚下 z < 0 的水雾不压）。 */
   shadeSlabs: [
+    // 右侧分股瀑的湿岩在崖阴里，遮住岩阶上的直射反光。
+    { y: 32, poly: [[144,-101],[270,-109],[312,-22],[208,4],[165,-51]], wobble: 9, seed: 15 },
     { y: -84, poly: [[10, 5], [300, 5], [300, 330], [10, 330]], wobble: 8, seed: 3 },
   ],
   /** 平台边缘大弯的起伏幅度（米）。 */
@@ -91,11 +93,11 @@ export const TERRAIN = {
    *    ramp 斜的岩带 [斜率, 间距, 鼓出多少]；column 次级体块的平均宽度，columnStep / columnGroove 它们的进出和缝深；alcove 塌落的壁龛 [横向间距, 竖向间距, 深, 出现的比例]；
    *    chute 瀑布水槽的深度。 */
   wall: {
-    x: [-620, 620], y: [-60, 420], z0: -190, curve: 0.0011, curveR: -0.0002, lean: 0.06,
-    window: { x: [-410, 500], y: [0, 168] }, fine: 1.25, coarse: 12, texture: [4096, 1024],
-    relief: { swell: 7, lump: 0.8, pillar: 46, pillarStep: 3, pillarSaw: 0.24, cleft: [4.5, 5], facet: [15, 36, 0.8, 0.8],
+    x: [-620, 840], y: [-60, 420], z0: -190, curve: 0.0011, curveR: -0.0002, lean: 0.06,
+    window: { x: [-410, 810], y: [0, 375] }, fine: 1.25, coarse: 12, texture: [4608, 1536],
+    relief: { swell: 7, lump: 1.65, pillar: 38, pillarStep: 2.1, pillarSaw: 0.17, cleft: [4.5, 5], facet: [15, 36, 0.8, 0.8],
       band: 34, bandShift: 14, bandWarp: 11, bandStep: 2.0, overhang: 1.2,
-      ramp: [0.3, 80, 4.5], column: 13, columnStep: 1.3, columnGroove: 1.3, alcove: [70, 60, 7, 0.28], chute: 2.5 },
+      ramp: [0.3, 80, 4.5], column: 10, columnStep: 1.8, columnGroove: 1.3, alcove: [70, 60, 7, 0.28], chute: 2.5 },
   },
   /** 散在河滩、瀑布脚下、崖脚的石头（实例化，一种几何体）：count 个数上限，size [最小, 最大]（米）。 */
   boulders: { count: 1400, size: [1.2, 5.5], seed: 23 },

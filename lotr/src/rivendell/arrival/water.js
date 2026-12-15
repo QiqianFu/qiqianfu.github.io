@@ -6,7 +6,7 @@
 //   画面上的位置（对过参考图）不变，深度跟着峭壁、岩台走；地形改了水跟着走。视线打不到地形的点（峭壁顶以上）沿用最近一个打到的深度比例。
 // 绘制次序：落水 renderOrder 0，各配一遍只写深度的（0.5），排在植被的轮廓过渡（renderOrder 1）之前；水汽排在它之后（2）。
 // 受光：全部取自舞台的空气（rvLight / rvSunVis）；另外每个点被地形挡没挡住太阳，载入时在高度场上步进查好。
-// 一切随时间动的东西周期都整除 SHOT.duration（12 秒）。
+// 一切随时间动的东西周期都整除 SHOT.period（12 秒）。
 // 溪（layout-water.js 的 streams）：岩床用和岩台同一种岩石材质（rock.js 的 groundMaterial，COMP.ledge 的色），落脚处的水汽合进同一个 mistField。
 import * as THREE from 'three';
 import { LAYOUT, CAM, SHOT } from './layout.js';
@@ -16,7 +16,6 @@ import { height } from './terrain.js';
 import { fallMesh, mistField, depthPass, terrainShade, waterLight } from '../falls.js';
 import { streamCourse, flowSurface, wetFace } from '../parts/stream.js';
 import { groundMaterial } from '../rock.js';
-import { A } from './layout-shot.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const eye = CAM.eye;
@@ -73,7 +72,7 @@ export function build(stage) {
   const g = new THREE.Group(); g.name = 'water';
   const light = waterLight(stage, { shade: WATER.shade, sunGain: WATER.sunGain });
   const lit = terrainShade(height, light.sunDir(), { from: 3, steps: 30 });
-  const loop = SHOT.duration;
+  const loop = SHOT.period;
   const stats = { tris: 0, puffs: 0, bakeMs: 0 };
   const puffs = [], near = [];   // near：近处（长屋、右桥）的水汽，单独一套偏暖的受光（逆光里被照成淡金色）
   LAYOUT.falls.forEach((f, fi) => {
@@ -119,21 +118,9 @@ export function build(stage) {
       near.push(...s.mist);
     });
   }
-  // 谷底的河：锚点沿视线落到地面，水面取横截面上地面最低处 + lift，再沿程略微平滑（比水面高的岸把它挡住）
+  // 河槽与远处地形在 layout-water.js 使用同一条弯道。
   if (RIVER) {
-    const pts = [];
-    for (const [u, v] of RIVER.pts) {
-      const far = A(u, v, 1), d = [far[0] - eye[0], far[1] - eye[1], far[2] - eye[2]];
-      for (let k = 100; k < 2000; k += 0.5) { const x = eye[0] + d[0] * k, y = eye[1] + d[1] * k, z = eye[2] + d[2] * k; if (height(x, z) > y) { pts.push([x, y, z]); break; } }
-    }
-    const lo = pts.map((p, i) => {
-      const w = RIVER.width[i] / 2, a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], tx = b[0] - a[0], tz = b[2] - a[2], l = Math.hypot(tx, tz) || 1;
-      let m = Infinity;
-      for (let k = -1; k <= 1; k += 0.25) m = Math.min(m, height(p[0] + tz / l * w * k, p[2] - tx / l * w * k));
-      return m + RIVER.lift;
-    });
-    pts.forEach((p, i) => { p[1] = (lo[Math.max(0, i - 1)] + 2 * lo[i] + lo[Math.min(lo.length - 1, i + 1)]) / 4; });
-    const river = flowSurface(pts, RIVER.width, light, { loop, lit, step: RIVER.step, ...RIVER.surface });
+    const river = flowSurface(RIVER.pts, RIVER.width, light, { loop, lit, step: RIVER.step, ...RIVER.surface });
     river.name = 'river'; river.renderOrder = 0; g.add(river);
     stats.tris += river.userData.tris;
   }

@@ -16,7 +16,7 @@ const C = {
   greyBrown: [0.19, 0.17, 0.14], nut: [0.27, 0.14, 0.07], olive: [0.18, 0.16, 0.10],
 };
 // 远处、逆光、隔着一层暖色的空气：饱和度收一点（往同亮度的灰拉两成），亮度不动
-for (const k of Object.keys(C)) { const c = C[k], g = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; C[k] = c.map((v) => v + (g - v) * 0.2); }
+for (const k of Object.keys(C)) { const c = C[k], g = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; C[k] = c.map((v) => v + (g - v) * 0.46); }
 const D = Math.PI / 180;
 // —— 几种手的摆法（都是"腕的目标点"，跟着某根骨走）
 const onHip = (rig, s) => ({ hand: [s * (rig.P.hips + 0.035), rig.hipY + 0.22 * rig.T, 0.03], space: 'pelvis', pole: [s, 0, -0.7], wrist: [0, 0.3, 0] });
@@ -34,12 +34,12 @@ const shoulder = (rig, hand, grip) => ({ hand, grip, carry: { base: [hand * rig.
 
 export const CAST = {
   Gandalf: {
-    spec: { kind: 'wizard', H: 1.90, hem: 0.52, flare: 0.09, hat: 'wizard', hair: 'long', beard: { len: 1.5, wide: 0.9 }, scarf: true, belt: false, cloak: { len: 0.60, wide: 1.02 },
+    spec: { kind: 'wizard', H: 1.90, hem: 0.52, flare: 0.09, hat: 'wizard', hair: 'long', beard: { len: 1.5, wide: 0.9 }, scarf: true, belt: false, cloak: { len: 0.91, wide: 1.35 },
       sword: { len: 1.0, side: 1 }, held: { kind: 'staff', len: 1.92 },
       col: { coat: C.grey, legs: C.greyD, boots: C.black, cloak: C.greyD, hair: C.greyHair, beard: C.greyHair, hat: [0.10, 0.10, 0.11], scarf: [0.42, 0.42, 0.44] } },
     walk: (rig) => ({ gait: { step: 1.0, lift: 0.06, toe: 4 }, ...staff(rig, 1, 1.30, { reach: 0.62, out: 0.30, fwd: 0.22 }),   // 杖在左手：靠镜头一侧，逆光里杖的剪影读得出来
       pose: { bob: 0.018, sway: 0.016, hipYaw: 4, hipRoll: 2.5, chestYaw: 3, lean: 5, swing: 0.18, cloth: 1.5, headDown: 0.05 },
-      looks: [[4.4, 7.6, -0.55, -0.05], [9.6, 11.4, -0.2, 0.15]] }),
+      looks: [[1.6, 5.9, -0.78, -0.06], [6.2, 8.1, -0.38, 0.19], [9.6, 11.4, -0.2, 0.15]] }),
   },
   Thorin: {
     spec: { kind: 'dwarf', H: 1.40, prop: { limb: 1.35 }, hair: 'long', beard: { len: 0.32, wide: 1 }, fur: true, hem: 0.18, flare: 0.04, sword: { len: 0.9, side: 1 },

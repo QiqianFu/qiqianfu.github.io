@@ -6,7 +6,7 @@
 //   layout-buildings.js  buildings、bridges
 //   layout-plants.js     trees、foreTree、CLEAR
 //   layout-water.js      falls
-//   layout-figures.js    figures、WALK
+//   layout-figures.js    figures
 // LAYOUT 的各字段是别的文件在读的合同：字段名和已有属性的含义不要变（可以加属性）。
 import { path, pathS } from './layout-shot.js';
 import { buildings, bridges } from './layout-buildings.js';
@@ -17,7 +17,6 @@ import { trees, foreTree } from './layout-plants.js';
 
 export { CAM, SHOT } from './layout-shot.js';
 export { SUN, AIR } from './layout-air.js';
-export { WALK } from './layout-figures.js';
 export { CLIFF_H, FLOOR, CAMHILL, SHADE } from './layout-terrain.js';
 export { CLEAR } from './layout-plants.js';
 

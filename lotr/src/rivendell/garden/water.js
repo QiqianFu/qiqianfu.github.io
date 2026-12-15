@@ -6,7 +6,7 @@
 //   浅处透出水下的暗色、露头的石头和浅滩后面拖白水、岸边淡出。地形改了溪床，水跟着变，不用改这里。
 // 绘制次序：溪流和落水 renderOrder 0，各配一遍只写深度的（0.5），都排在植被的轮廓过渡（renderOrder 1）之前；水汽排在它之后（2 起）。
 // 受光：全部取自舞台的空气（rvLight / rvSunVis）；另外每个点被地形挡没挡住太阳，载入时在高度场上步进查好。
-// 一切随时间动的东西周期都整除 SHOT.duration（10 秒）。
+// 一切随时间动的东西周期都整除 SHOT.duration（4.5 秒）。
 import * as THREE from 'three';
 import { LAYOUT, CAM, SHOT } from './layout.js';
 import { WATER, STREAM_LOOK } from './layout-water.js';

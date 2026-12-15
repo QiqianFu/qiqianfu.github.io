@@ -140,6 +140,9 @@ function dress(b, bag) {
   tintKeys(bag, [m.wall], look.tint || PAL[h % PAL.length]);
   const rv = 0.86 + 0.28 * ((h >>> 7) % 9) / 8;
   tintKeys(bag, ROOFS, look.roofTint || [rv, rv * 0.99, rv * 0.97]);
+  // 两翼的瓦面压入侧影，长廊和朝阳的石线脚保留金色高光。
+  tintKeys(bag, ROOFS, b.id.startsWith('B6') ? [.59,.62,.64] : [.81,.72,.65]);
+  tintKeys(bag, WALLS, b.type === 'gallery' ? [1.41,1.1,.93] : [1.14,1.0,.92]);
   // 墙段级：每一块墙、塔段、屋面片各自略深略浅、略冷略暖
   jitterPieces(bag, WALLS, h, look.jitter ?? 0.14, 0.06);
   jitterPieces(bag, ROOFS, h + 1, 0.10, 0.04);

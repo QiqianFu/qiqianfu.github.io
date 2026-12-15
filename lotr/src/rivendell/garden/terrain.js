@@ -254,8 +254,8 @@ export function build(stage) {
   g.add(ground);
 
   // ---- 石铺平台：一张平圆盘（外沿的缘石归做建筑的人）
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(PLATFORM.r, 240).rotateX(-Math.PI / 2).translate(PLATFORM.x, 0, PLATFORM.z),
-    pavingWeathered(stage.renderer, { center: [PLATFORM.x, PLATFORM.z], radius: PLATFORM.r, ring: 2.6, slab: 3.4, kerb: 0.5, joint: 0.05 }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(PLATFORM.r, 512).rotateX(-Math.PI / 2).translate(PLATFORM.x, 0, PLATFORM.z),
+    pavingWeathered(stage.renderer, { center: [PLATFORM.x, PLATFORM.z], radius: PLATFORM.r, ring: 0.65, slab: 2.2, kerb: 0.37, joint: 0.009, leaves: 0.15, damp: 0.03, pool: 0 }));
   disc.name = 'paving'; disc.receiveShadow = true; disc.castShadow = false;
   g.add(disc);
 

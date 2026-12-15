@@ -1,62 +1,65 @@
-// 图一的镜头：山谷大全景的建立镜头。机位从对岸高处往前下方滑向幽谷、越走越慢（16 秒，放完硬切回开头；match 时机位正好在 CAM.eye）。
-//
-// 接口：
-//   DURATION, MATCH     镜头长度、对构图的那一刻（秒）
-//   BEATS               运镜的关键时刻（秒），给配乐对点
-//   frameCamera(t, cam) 设好机位、朝向、视角、近远裁剪面。纯函数：只依赖 t 和 layout.js 的 CAM。
-//   viewCamera(t)       新建一个已经设好的 PerspectiveCamera（植被用来剔除画框外的树，scene.js 用来投影地标）。
+// 大全景从片段 6.875 s 切入，19.15 s 在运动中切走。
 import * as THREE from 'three';
 import { ASPECT } from '../stage.js';
 import { CAM } from './layout.js';
 
 export const DURATION = CAM.duration, MATCH = CAM.match;
+// 骑手在切入时已经上路，山路紧随其后退出。最后仍有约 3.7%/s 的推进。
+export const BEATS = {
+  cutIn: 0, riderAtEdge: 4.125, riderExit: 5.2, trailExit: 6.6,
+  glide: 7.7, match: MATCH, end: DURATION,
+};
 const deg = Math.PI / 180;
 
-/** 视线方向（单位向量）。 */
 export function forward() {
   const p = CAM.pitch * deg, y = CAM.yaw * deg;
   return new THREE.Vector3(-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
 }
 
-/** 运镜的关键时刻（秒）：hold 静观（几乎不动，只缓缓起步）；match 对构图；glide 推进最快；settle 明显放慢；end 停住（随后硬切回开头）。 */
-export const BEATS = { hold: 0, match: MATCH, glide: 8, settle: 12.5, end: DURATION };
+// 按崖壁、塔尖和瀑布做相似变换拟合。各行是镜头秒数、相对焦距、
+// 原构图中心在 768 宽画面上的偏移（右、下为正）。中段略向右下回摆。
+const track = [
+  [0,      .651, 10.0, 43.2],
+  [1.125,  .664, 10.4, 37.0],
+  [2.125,  .679, 11.1, 32.1],
+  [3.125,  .699, 12.6, 28.8],
+  [4.125,  .723, 14.3, 27.9],
+  [5.125,  .750, 15.9, 29.6],
+  [6.125,  .782, 17.4, 31.4],
+  [7.125,  .821, 17.8, 30.7],
+  [8.125,  .865, 17.5, 27.9],
+  [9.125,  .907, 15.2, 20.4],
+  [10.125, .942, 11.3, 10.8],
+  [11.125, .976,  7.3,  1.9],
+  [MATCH,  .999,  5.6, -1.2],
+  [DURATION, 1.011, 5, -1.5],
+];
 
-// 运镜：长摇臂 / 直升机式的建立镜头，"先静观、再滑进去、最后停稳"。朝向、视角始终不变（不摇），机位沿视线往前推、推进去以后再略往下沉：
-//   近处两道暗坡、中景屋群和远处崖壁、瀑布之间拉出视差，画面收紧到屋群。推进量见 pushAt，
-//   前 4 秒几乎不动（静观）、之后加速，中间最快，末尾停住；MATCH 时 push 恰好为 0（见 pushAt）。放完硬切回开头（这个镜头不首尾相接）。
-// 约束（别改坏）：
-//   1. t = 0 的机位必须和原来逐位一致（CAM.eye 沿视线后退 4 米）：植被按 viewCamera(0) 的视锥剔除画框外的树（plants.js），
-//      剔除的结果一变，连 match 那一帧的树都会变（试过从更后、更高处起步，match 帧一半像素变了）。
-//   2. 之后机位相对 t = 0 机位的位移（前 push + 4、下 sink）必须落在 t = 0 的视锥里（sink / (push + 4) < tan 11°），朝向、视角不变，
-//      这样之后每一帧的视锥都包在 t = 0 的视锥里，看不到被剔掉的地方。SINK = 0.16 留了余量。
-const PUSH_END = 196, SINK = 0.16, V_MATCH = 3;   // 末尾推进量（米）、下沉系数、MATCH 时的推进速度（米 / 秒）
-/** 推进量（米，沿视线）：0 → MATCH 是 -4 + 4·(t / MATCH)³（从静止缓缓起步，MATCH 时恰好 0、速度 V_MATCH = 3·4 / MATCH）；
- *  MATCH → DURATION 是三次 Hermite（起点 0、速度 V_MATCH，终点 PUSH_END、速度 0）：中段最快（约 25 米 / 秒），末尾停住。 */
-function pushAt(t) {
-  if (t <= MATCH) { const x = Math.max(0, t) / MATCH; return -4 + 4 * x * x * x; }
-  const h = DURATION - MATCH, s = Math.min(1, (t - MATCH) / h);
-  return (s * s * s - 2 * s * s + s) * h * V_MATCH + (-2 * s * s * s + 3 * s * s) * PUSH_END;
+// 非均匀时间间隔的 Hermite 插值。首尾保留斜率，切点不刹停。
+export function interpolate(keys, t, k) {
+  let i = 0;
+  while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+  const a = keys[i], b = keys[i + 1], p = keys[i - 1] || a, q = keys[i + 2] || b;
+  const dt = b[0] - a[0], s = THREE.MathUtils.clamp((t - a[0]) / dt, 0, 1);
+  const da = (b[k] - p[k]) / (b[0] - p[0]), db = (q[k] - a[k]) / (q[0] - a[0]);
+  return a[k] + s*s*(3-2*s)*(b[k]-a[k]) + dt*s*(1-s)*((1-s)*da - s*db);
 }
-const sinkAt = (p) => (p > 0 ? SINK * p * p / (p + 20) : 0);       // 推过原机位以后才开始下沉，起点处速度为 0
 
 export function frameCamera(t, cam) {
-  const f = forward();
-  const eye = new THREE.Vector3(...CAM.eye);
-  if (t !== MATCH) {
-    const p = pushAt(t);
-    eye.addScaledVector(f, p);
-    const s = sinkAt(p);
-    if (s > 0) eye.addScaledVector(new THREE.Vector3(0, 1, 0).sub(f.clone().multiplyScalar(f.y)).normalize(), -s);
-  }
-  cam.position.copy(eye);
+  const zoom = interpolate(track, t, 1);
+  cam.position.set(...CAM.eye);
   cam.up.set(0, 1, 0);
-  cam.lookAt(eye.clone().add(f));
-  cam.fov = CAM.fov; cam.near = CAM.near; cam.far = CAM.far;
+  cam.lookAt(forward().add(cam.position));
+  cam.fov = 2 * Math.atan(Math.tan(CAM.fov * deg / 2) / zoom) / deg;
+  cam.near = CAM.near; cam.far = CAM.far;
+  // 偏轴投影，保持近林、中景和后壁同比放大。
+  const h = 768 / ASPECT;
+  cam.setViewOffset(768, h, -interpolate(track, t, 2), -interpolate(track, t, 3), 768, h);
 }
 
 export function viewCamera(t = MATCH) {
   const cam = new THREE.PerspectiveCamera(CAM.fov, ASPECT, CAM.near, CAM.far);
   frameCamera(t, cam);
-  cam.aspect = ASPECT; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  cam.updateMatrixWorld(true);
   return cam;
 }

@@ -18,10 +18,12 @@ import * as water from './water.js';
 import * as figures from './figures.js';
 import * as birds from './birds.js';
 import { camera, BEATS } from './shot.js';
+import { gardenLight } from './light.js';
 
 export function build(stage) {
   stage.setSun(SUN.dir, SUN.center, SUN.radius, SUN.intensity);
   stage.setAir(AIR);
+  gardenLight(stage);
   // 各部分的 build 都收到舞台（自写着色器要用 stage.time、stage.airGLSL()、stage.sunDir 等）。
   // 要每帧在 JS 里更新的：在返回的 Group 上挂 userData.update = (t) => {…}；figures.build 仍返回 { group, update(t) }。一切须是 t 的纯函数。
   const people = figures.build(stage);

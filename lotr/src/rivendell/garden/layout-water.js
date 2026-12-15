@@ -19,15 +19,15 @@ const FALLS = [
   //   比原来那条又宽又实：左边一幅宽的水幕（灰白、丝状），右边一股更亮更实的，中间有缝露出后面背阴的岩壁（terrain.js 的 CLIFF）；
   //   下半截散开、变淡、化成水雾，落进地形在这里挖的凹口（CLIFF.notch）。约 41 米外。
   // light：在岩壁和树的背阴里，主要受天光，阳光只剩一点；偏冷的青白。
-  { id: 'W-statue', v0: 1.5, g: 9.8, vT: 9, tile: 2.2, sway: 0.03, scale: 0.14, step: 0.25, across: 14, speck: 0.9, fwd: 0.45, push: 0.4,
-    light: { sunGain: 0.7, sunTint: [0.75, 0.92, 1.12], shade: [1.05, 1.2, 1.4] },
+  { id: 'W-statue', v0: 1.5, g: 9.8, vT: 9, tile: 2.2, sway: 0.03, scale: 0.14, step: 0.25, across: 14, speck: 0.9, fwd: 0.22, push: 0.4,
+    light: { sunGain: 0.10, sunTint: [0.48, 0.88, 1.48], shade: [1.25, 2.20, 2.15] },
     strands: [
       // 左边的宽水幕
       { pts: [[0.4505, -0.5, 42.2], [0.4500, -0.2, 41.9], [0.4495, 0.02, 41.6], [0.4485, 0.20, 41.2], [0.4475, 0.36, 40.8], [0.4470, 0.47, 40.5]], width: [1.0, 1.15, 1.35, 1.75, 2.5, 3.6],
-        flow: [0.9, 0.88, 0.84, 0.76, 0.6, 0.42], spray: [0, 0, 0.04, 0.16, 0.45, 0.85], wander: 0.12, breaks: 0.18, fadeIn: 1, fadeOut: 2.8 },
+        flow: [0.9, 0.88, 0.84, 0.76, 0.6, 0.42], spray: [0.06, 0.11, 0.16, 0.24, 0.49, 0.85], wander: 0.22, breaks: 0.38, fadeIn: 1, fadeOut: 2.8 },
       // 右边更实的一股
       { pts: [[0.4610, -0.5, 42.0], [0.4605, -0.15, 41.7], [0.4600, 0.08, 41.4], [0.4595, 0.25, 41.0], [0.4590, 0.38, 40.7], [0.4588, 0.47, 40.4]], width: [0.55, 0.65, 0.8, 1.1, 1.6, 2.4],
-        flow: [1, 0.98, 0.95, 0.88, 0.72, 0.5], spray: [0, 0, 0.03, 0.12, 0.4, 0.8], foam: [0, 0, 0, 0.05, 0.15, 0.3], wander: 0.08, breaks: 0.08, fadeIn: 1, fadeOut: 2.6 },
+        flow: [1, 0.98, 0.95, 0.88, 0.72, 0.5], spray: [0, 0, 0.03, 0.12, 0.4, 0.8], foam: [0, 0, 0, 0.05, 0.15, 0.3], wander: 0.14, breaks: 0.14, fadeIn: 1, fadeOut: 2.6 },
       // 左缘一缕细的
       { pts: [[0.4415, -0.4, 42.3], [0.4412, -0.05, 41.9], [0.4410, 0.15, 41.5], [0.4405, 0.32, 41.0]], width: [0.22, 0.3, 0.45, 0.8], flow: [0.7, 0.65, 0.55, 0.38], spray: [0, 0.05, 0.25, 0.6],
         wander: 0.1, breaks: 0.45, fadeIn: 1, fadeOut: 2.2 },
@@ -40,13 +40,13 @@ const FALLS = [
     ],
     mist: [
       // 落脚处翻起来的水汽（在坐像台座后面）
-      { at: [0.452, 0.455, 39.8], spread: [1.8, 0.8, 0.8], n: 34, r: [0.9, 2.6], squash: 0.9, life: 5, vel: [-0.1, 0.4, 0.15], opacity: 0.11 },
+      { at: [0.452, 0.455, 39.8], spread: [1.8, 0.8, 0.8], n: 34, r: [0.9, 2.6], squash: 0.9, life: 5, vel: [-0.1, 0.4, 0.15], opacity: 0.037 },
       // 下半段裹着水往下飘的一层
-      { path: [[0.454, 0.18, 40.8], [0.452, 0.44, 40.3]], spread: [1.0, 0.8, 0.3], n: 24, r: [0.6, 1.6], squash: 1.3, life: 2.5, vel: [-0.05, -1.1, 0.1], opacity: 0.06, floor: false },
+      { path: [[0.454, 0.18, 40.8], [0.452, 0.44, 40.3]], spread: [1.0, 0.8, 0.3], n: 24, r: [0.6, 1.6], squash: 1.3, life: 2.5, vel: [-0.05, -1.1, 0.1], opacity: 0.026, floor: false },
     ] },
   // 凉亭后面的一道水幕（参考图三 x 83–87%（渲染画面 u 0.745–0.775）、y 11–52%：凉亭柱间露出一条青灰的白水，左边柱外一片水雾）。约 40 米外，半透明、多雾。
   { id: 'W-gazebo', v0: 1.2, g: 9.8, vT: 8, tile: 2.5, sway: 0.03, scale: 0.14, step: 0.3, across: 10, speck: 0.6, fwd: 0.4, push: 0.4, sheer: 0.45,
-    light: { sunGain: 0.5, sunTint: [0.75, 0.92, 1.12], shade: [1.0, 1.15, 1.35] },
+    light: { sunGain: 0.09, sunTint: [0.48, 0.88, 1.48], shade: [1.8, 2.3, 2.3] },
     strands: [
       { pts: [[0.762, -0.3, 40.5], [0.761, 0.0, 40.3], [0.760, 0.15, 40.0], [0.759, 0.30, 39.7], [0.758, 0.42, 39.4]], width: [1.1, 1.3, 1.6, 2.1, 2.9],
         flow: [0.8, 0.78, 0.7, 0.58, 0.42], spray: [0.05, 0.1, 0.25, 0.5, 0.8], wander: 0.12, breaks: 0.25, fadeIn: 1, fadeOut: 3 },
@@ -54,7 +54,7 @@ const FALLS = [
         wander: 0.08, breaks: 0.4, fadeIn: 1, fadeOut: 2.5 },
     ],
     mist: [
-      { path: [[0.735, 0.40, 39.0], [0.765, 0.44, 39.5]], spread: [2.2, 1.2, 1.2], n: 26, r: [1.2, 3.2], squash: 1.0, life: 6, vel: [-0.1, 0.35, 0.15], opacity: 0.07 },
+      { path: [[0.735, 0.40, 39.0], [0.765, 0.44, 39.5]], spread: [2.2, 1.2, 1.2], n: 26, r: [1.2, 3.2], squash: 1.0, life: 6, vel: [-0.1, 0.35, 0.15], opacity: 0.021 },
     ] },
   // 坐像手里的托盘往下淌到石盆里的一线细水（参考图 (56%, 35%) → 石盆 (55.7%, 44%)，约 19 米外，手指粗）。
   // 托盘和石盆归做建筑的人：这两个锚点是照参考图上的位置给的，坐像改了要跟着对。
@@ -79,15 +79,25 @@ export const STREAM_LOOK = { speed: [1.3, 4.2], margin: 1.2, glint: 3, wave: 0.1
   level: { min: 0.1, max: 0.55, probe: 0.4 },
   // 参考图左下是一片翻滚的白水：底子就有三成白，陡处全白，石头和跌水后面拖 1.4 米半衰的尾迹；白水边缘软、掺气的水发白发浑（冷的青白）
   //   第二版（g-nature）：底子白水减少、白水碎成网、水更青——参考图里白浪之间是一道道青灰的水，不是一整片奶白
-  white: 0.28, steepFoam: 1.0, trail: 1.1, foamSoft: 0.35, lace: 0.75, foamColor: [0.80, 0.86, 0.89], aerate: 0.45, farFoam: 1,
+  white: 0.44, steepFoam: 1.0, trail: 1.1, foamSoft: 0.35, lace: 0.75, foamColor: [0.80, 0.86, 0.89], aerate: 0.61, farFoam: 1,
   // 跌坎上翻滚的短落水（water.js 的 tumbleStrands）：每道坎 n 股、高 h 米、宽占水宽 w 倍；k 小于 minK 的缓坎不挂
   tumble: { n: 2, h: 0.55, w: [0.12, 0.32], minK: 0.45, flow: 0.85, tile: 0.35, sheer: 0.35, opacity: 0.95, warm: [0.95, 1.0, 1.03], seed: 5 },
   // 急流里一团团的白浪（water.js 的 crestStrands）：n 个，从沿程 from 处往下游越来越多，浪高 h、宽 w 米
   crests: { n: 55, from: 0.25, h: 0.2, w: [0.45, 1.3], minDepth: 0.06, seed: 9 },
   // 溪在岸和树的背阴里，白水主要受天光：天光这一份提一些，背阴里的白水才是灰白而不是暗蓝
-  light: { shade: [2.0, 1.95, 1.85] },
+  light: { shade: [2.32, 2.94, 2.33], sunGain: 0.6, sunTint: [0.48, 0.98, 1.35] },
   deep: [0.010, 0.028, 0.034], bedColor: [0.040, 0.046, 0.044], envLow: [0.040, 0.050, 0.052] };
 
+// 右侧水幕落在石亭左后方，前移出山坡。主瀑上端紧贴山壁，偏右一点。
+for (const fall of FALLS) {
+  if (fall.id === 'W-tray') continue;
+  const shift = (p) => {
+    if (fall.id === 'W-statue') p[0] += 0.013;
+    else { p[0] += 0.012; p[1] = p[1] * 1.25 + 0.09; p[2] -= 13.8; }
+  };
+  for (const strand of fall.strands) strand.pts.forEach(shift);
+  for (const mist of fall.mist) (mist.path || [mist.at]).forEach(shift);
+}
 const fixMist = (m) => ({ ...m, at: m.at && P(m.at), path: m.path && m.path.map(P) });
 /** 每条多 points（主股的世界坐标点列，兼容旧读法）；strands[i].pts、mist 的 at / path 都换成世界坐标。 */
 export const falls = FALLS.map((f) => ({ ...f, points: f.strands[0].pts.map(P), strands: f.strands.map((s) => ({ ...s, pts: s.pts.map(P) })), mist: (f.mist || []).map(fixMist) }));

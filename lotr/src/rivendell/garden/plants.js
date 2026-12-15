@@ -86,7 +86,7 @@ function scatter(zones, seed0, protos) {
       const mid = project(CAM, [x, y + h * 0.6, z]);
       if (mid[2] < 0.5) continue;
       const ru = proto.halfW * s / (mid[2] * 2 * th), rv = h * 0.4 / (mid[2] * 2 * tv);
-      const mu = SHOT.truck / (mid[2] * 2 * th) + 0.02;
+      const mu = SHOT.truck / (mid[2] * 2 * th) + 0.14;
       if (mid[0] + ru < -mu || mid[0] - ru > 1 + mu || mid[1] - rv * 2 > 1.02) continue;
       if (CLEAR.some((cl, ci) => !(zone.skipClear || []).includes(ci) && mid[2] < cl[4] && mid[0] + ru > cl[0] && mid[0] - ru < cl[1] && mid[1] + rv > cl[2] && mid[1] - rv < cl[3])) continue;
       // 色：团的冷暖（偏金 / 偏绿）+ 每棵的明暗
@@ -128,7 +128,7 @@ function bankZone(n, h, mix, sseed) {
 /** 坐像石台的局部坐标 → 世界坐标 [x, z]，和它的几个量。 */
 function terraceFrame() {
   const st = LAYOUT.statue, T = st.terrace, sp = st.pos, yaw = (CAM.yaw + st.rot) * Math.PI / 180, c = Math.cos(yaw), s = Math.sin(yaw);
-  return { T, top: sp[1], W: (lx, lz) => [sp[0] + lx * c + lz * s, sp[2] - lx * s + lz * c], fwd: [s, 0, c], left: [-c, 0, s] };
+  return { T, top: sp[1] - st.tiers.length * st.tierH, W: (lx, lz) => [sp[0] + lx * c + lz * s, sp[2] - lx * s + lz * c], fwd: [s, 0, c], left: [-c, 0, s] };
 }
 /** 石台墙脚的一溜矮灌木：位置同旧版（沿墙排），顶不高过画面的 BED.topV。 */
 function bedPlants(R) {
@@ -165,6 +165,28 @@ export function build(stage) {
   const trees = scatter(LAYOUT.trees, 301, protos), bushes = scatter(LAYOUT.bushes, 401, protos);
   const bank = [...scatter([bankZone(BANK.bushes, BANK.h, { bush_shrubGold: 0.45, bush_shrubLime: 0.3, bush_olive: 0.25 }, 501)], 511, protos),
     ...scatter([bankZone(BANK.trees, BANK.treeH, { maple_gold: 0.4, broadleaf_gold: 0.3, broadleaf_olive: 0.3 }, 521)], 531, protos)];
+  // 瀑布边缘的金枫、坐像背后的树冠和水汽前的阴面小树。
+  // 用树冠顶点定位，树根藏在陡坡和石台背后。沿用林地的枝叶实例。
+  const crowns = [
+    [0.564, -0.09, 32, 6.4, 'broadleaf', 'gold', 2.05],
+    [0.566, 0.055, 27, 4.6, 'broadleaf', 'gold', 2.05],
+    [0.376, 0.23, 31, 2.53, 'maple', 'gold', 1.7],
+    [0.358, 0.12, 34, 4.6, 'gnarl', 'gold', 1.2],
+    [0.491, 0.425, 15, 2.28, 'bush', 'ivyGold', 0.62],
+    [0.523, 0.457, 14.8, 2.03, 'bush', 'ivy', 0.75],
+    [0.542, 0.427, 15, 2.15, 'bush', 'ivyGold', 0.85],
+  ];
+  crowns.forEach(([u, v, depth, h, kind, tint, k], i) => {
+    const [x, y, z] = A(u, v, depth), list = protos[kind], proto = list[i % list.length];
+    const [one, two] = T2(tint, k);
+    put({ proto, x, y: y - h, z, s: h / proto.height, rot: i * 2.4, tint: one, tint2: two, phase: i * 0.13 });
+  });
+  // 画外树荫从右侧横过铺地。枝梢放在人物影子的右面。
+  for (const [i, proto] of protos.maple.entries()) {
+    const [tint, tint2] = T2('olive');
+    put({ proto, x: 11.55 + i * 1.22, y: 0, z: -7.2 - i * 1.65,
+      s: 0.9, rot: i * 2.2, tint, tint2, phase: 0.6 * i });
+  }
   const farTrees = trees.filter((it) => it.d >= DETAIL.nearTree);
   trees.filter((it) => it.d < DETAIL.nearTree).forEach(put); bushes.forEach(put); bank.forEach(put);
   for (const [proto, mats] of tubes) {
@@ -186,6 +208,26 @@ export function build(stage) {
       const idx = protos[it.kind].indexOf(it.proto), tile = names[it.kind] + (idx + 1);
       farList.push({ x: it.x, y: it.y, z: it.z, h: it.proto.height * it.s, w: 0.9 + 0.25 * ((it.phase * 7.3) % 1), tile, tint: it.tint, tint2: it.tint2, shade: 0.35, flip: it.rot > Math.PI, phase: it.phase });
     }
+    // 用同一套程序生成的树冠填满背阴岩壁，留出两道落水之间的亮隙。
+    const ridge = [
+      [0.706, -0.035, 27, 6.7, 'broad2', 'olive', 0.36],
+      [0.68, 0.16, 28, 4.15, 'gnarl1', 'olive', 0.48],
+      [0.667, 0.263, 23, 3.7, 'broad1', 'green', 0.51],
+
+
+      [0.812, 0.45, 26.5, 2.9, 'broad3', 'olive', 0.47],
+      [0.821, 0.33, 30.5, 4.3, 'broad1', 'green', 0.61],
+      [0.813, 0.57, 26.5, 1.52, 'broad2', 'gold', 1.15],
+      [0.856, 0.425, 32, 4.0, 'broad2', 'orange', 0.65],
+      [0.527, 0.09, 29, 3.8, 'broad1', 'gold', 1.9],
+      [0.573, -0.13, 32, 7.4, 'broad3', 'gold', 1.75],
+      [0.246, 0.185, 54, 8.25, 'maple1', 'gold', 1.55],
+      [0.184, 0.29, 44, 4.7, 'maple2', 'gold', 1.85],
+    ];
+    ridge.forEach(([u, v, d, h, tile, name, k], i) => {
+      const [x, y, z] = A(u, v, d), [tint, tint2] = T2(name, k);
+      farList.push({ x, y: y - h, z, h, w: 0.96, tile, tint, tint2, shade: 0.3, flip: !!(i % 2), phase: i * 0.23 });
+    });
     const tf = goldenFoliage(impostors(stage, atlas, farList, { eye, loop, trans: DETAIL.farTrans, wind: 0.003 }), 'impostor', { glow: DETAIL.glow, self: DETAIL.self, warm: [1.1, 1.0, 0.8], cool: DETAIL.cool });
     tf.name = 'trees-far'; g.add(tf); g.userData.farAtlasBytes = atlas.bytes;
   }
@@ -193,7 +235,7 @@ export function build(stage) {
   cn.name = 'cards-near'; g.add(cn);
 
   // ---- 前景的虬曲老树 + 石台前的小树
-  const foreBark = barkMaterial(stage, { loop, wind: DETAIL.wind, color: [0.025, 0.022, 0.02] });
+  const foreBark = barkMaterial(stage, { loop, wind: DETAIL.wind, color: [0.015, 0.012, 0.009] });
   const foreCards = [], foreGeos = [];
   FORE_GNARLED.forEach((t, i) => {
     const b = A(t.base[0], 1.0, t.base[1]), base = [b[0], height(b[0], b[2]), b[2]];
@@ -206,7 +248,7 @@ export function build(stage) {
   for (const t of SMALL) {
     const b = A(t.at[0], 1.0, t.at[1]), base = [b[0], height(b[0], b[2]), b[2]];
     const tr = gnarledTree({ seed: t.seed, base, h: t.h, r: 0.09, twist: 0.7, fork: A(t.at[0], 0.6, t.at[1]), aims: t.aims.map((a) => A(...a)), lowAims: [], depth: 2, kids: [1, 2], flat: 0.7, eye, face: 0.4,
-      pad: { r: 0.5, th: 0.4, per: 24, size: 0.6, tile: 'leaf', layers: 1, tiers: 0.5, along: 0.5 } });
+      pad: { r: 0.53, th: 0.42, per: 53, size: 0.52, tile: 'leaf', layers: 1, tiers: 0.5, along: 0.5 } });
     foreGeos.push(tr.geo);
     const [c1, c2] = T2(t.tint);
     for (const k of tr.cards) foreCards.push({ ...k, tint: c1, tint2: c2, phase: 0.77 });
@@ -225,10 +267,15 @@ export function build(stage) {
     for (const k of droopFrom(tr.pads, { seed: pl.seed + 5, prob, len: [1.0, 2.6], size: [0.1, 0.17], tile: 'fine' })) shrubCards.push({ ...k, tint: c1, tint2: c2 });
   };
   FRONT.forEach(([u, d, h, w, seed, tint]) => {
-    let [x, , z] = A(u, 0.9, d);
+    let [x, , z] = A(u - (d < 8 ? 0.006 : 0.009), 0.9, d);
     for (let k = 0; k < 40 && onPlatform(x, z); k++) x -= 0.05;
-    shrub({ x, y: height(x, z) - 0.04, z, h, w, seed: 900 + seed * 7, tint, k: 0.92 + 0.16 * R() }, 0.3);
+    shrub({ x, y: height(x, z) - 0.055, z, h, w, seed: 900 + seed * 7, tint, k: 0.92 + 0.16 * R() }, 0.3);
   });
+  // 柱间低矮的秋灌木，打断后面石阶的直线。
+  for (let i = 0; i < 6; i++) {
+    const x = 8.7 + i * 0.68, z = -28.1 + 0.3 * Math.sin(i);
+    shrub({ x, y: 1.1, z, h: 0.45 + 0.22 * (i % 3), w: 0.53, seed: 152 + i, tint: i % 2 ? 'olive' : 'shrubGold' }, 0.23);
+  }
   bedPlants(R).forEach((pl) => shrub(pl, 0.5));
   // 藤：石台朝镜头的那面和左面，从压顶外沿垂下来
   const tf2 = terraceFrame(), { T } = tf2, ivyT = IVY.tints.map((n) => T2(n));
@@ -239,7 +286,7 @@ export function build(stage) {
   IVY.faces.forEach((f, i) => {
     const F = faces[f], ya = tf2.top - 0.1, ga = height(F.a[0], F.a[1]);
     shrubCards.push(...ivyCurtain({ a: [F.a[0], ya, F.a[1]], b: [F.b[0], ya, F.b[1]], out: F.out, h: ya - ga },
-      { seed: 700 + i * 9, cover: IVY.cover, drop: IVY.drop, strands: IVY.per, size: IVY.size, tile: 'fine', tints: ivyT, step: 0.1, per: 4, jitter: 1.0, cushion: 1.0 }));
+      { seed: 717 + i * 9, cover: IVY.cover, drop: IVY.drop, strands: IVY.per, size: IVY.size, tile: 'fine', tints: ivyT, step: 0.1, per: 4, jitter: 1.0, cushion: 0.72 }));
   });
   const sw = new THREE.Mesh(mergeGeometries(shrubGeos), twig); sw.name = 'shrubs'; sw.castShadow = true; sw.receiveShadow = true; sw.frustumCulled = false; g.add(sw);
   const sc = goldenFoliage(leafCards(stage, sp, shrubCards, { eye, loop, wind: DETAIL.wind * 0.6, trans: DETAIL.shrubTrans, puff: 0.5 }), 'cards', { glow: DETAIL.shrubGlow });

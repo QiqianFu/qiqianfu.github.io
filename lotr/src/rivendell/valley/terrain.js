@@ -368,7 +368,7 @@ function buildGround(stage, src) {
       const moss = 0.10 + 0.5 * (1 - occ) + 0.45 * Math.max(0, n2) + 0.15 * Math.max(0, n1) + 0.14 * smooth(0.2, 0.8, hx * inv) + 0.16 * smooth(-55, -95, h) + (kind === 2 ? 0.35 : 0);
       cover = flat * 0.95 + (1 - flat) * Math.min(0.8, moss);
       if (kind === 1) { tr = 0.92; tg = 0.78; tb = 0.60; }                                        // 岩岬的岩石比后壁暗而暖（v-light：再暖一点，赭褐）
-      if (Wr[k]) { wet = Math.max(wet, 0.45 + 0.35 * (1 - flat)); cover *= 0.6; gravel = flat; }
+      if (Wr[k]) { tr *= 0.13; tg *= 0.15; tb *= 0.18; wet = Math.min(wet, 0.16); cover *= 0.6; gravel = flat; }
     }
     const v = (1 + 0.16 * n2 + 0.07 * n1) * (0.82 + 0.18 * smooth(T.floorY, T.floorY + 45, h));   // 大范围的深浅；越靠谷底越潮越暗
     // （v-light）林下：林坡、林台、倒石坡、谷底的土是暗的褐绿色（落叶、苔、树影），别让亮的黄褐色从树缝里透出来；河滩卵石不压
@@ -447,6 +447,12 @@ function buildBoulders(stage, src, material) {
       if (cliff > 9) add(x, z, 1, 0);
     }
   }
+  // 从左上林冠露出的受光岩头，位置在原有窄画幅之外。
+  const spurs = [
+    [-304,157,101,63,196,56], [-282,155,107,43,201,50],
+    [-385,76,186,36,95,46], [-404,92,161,41,127,48],
+  ];
+  for (const [x,y,z,w,h,d] of spurs) list.push({x,y,z,s:0,wet:0,scale:[w,h,d]});
   const geo = boulderGeometry(B.seed), n = list.length;
   const rockA = new Float32Array(n * 4), colA = new Float32Array(n * 3);
   const mesh = new THREE.InstancedMesh(geo, material, n);
@@ -454,8 +460,9 @@ function buildBoulders(stage, src, material) {
   list.forEach((b, i) => {
     e.set((R() - 0.5) * 0.5, R() * Math.PI * 2, (R() - 0.5) * 0.5);
     m.compose(p.set(b.x, b.y - b.s * 0.22, b.z), q.setFromEuler(e), s.set(b.s * (0.8 + 0.5 * R()), b.s * (0.55 + 0.4 * R()), b.s * (0.8 + 0.5 * R())));
+    if (b.scale) m.compose(p, q.setFromEuler(e.set(.014,-.52,.05)), s.set(...b.scale));
     mesh.setMatrixAt(i, m);
-    const v = 0.75 + 0.4 * R();
+    const v = b.scale ? (b.x < -330 ? .32 : .95) : 0.75 + 0.4 * R();
     rockA.set([0.85, b.wet, 0.12 + 0.3 * R() * (1 - b.wet), 0], i * 4); colA.set([v, v * 0.95, v * 0.86], i * 3);
   });
   geo.setAttribute('aRock', new THREE.InstancedBufferAttribute(rockA, 4));

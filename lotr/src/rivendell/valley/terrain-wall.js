@@ -15,6 +15,7 @@
 //
 // 接口：wallZ(x, y)（纯函数）、buildWall(stage)（返回 THREE.Mesh，name 'wall'）。
 import * as THREE from 'three';
+import { ridge } from './skyline.js';
 import { TERRAIN } from './layout-terrain.js';
 import { FALLS } from './layout-water.js';
 import { SUN } from './layout-air.js';
@@ -258,6 +259,14 @@ const FINAL_FRAG = /* glsl */`
     // wet near the falls, damp and darker at the foot
     c *= mix(1.0, 0.40, mk.b);
     c *= mix(0.80, 1.0, smoothstep(5.0, 45.0, p.y));
+    // 阳光从林隙照亮两道石灰岩扶壁，崖顶及瀑布两侧落在山影里。
+    vec2 q = p + 16. * (rvFbm(p / 32., BIG, 4) - .5);
+    float light = exp(-pow(abs(q.x+167.)/21., 2.)) + exp(-pow(abs(q.x+42.)/21., 2.));
+    light *= smoothstep(-8.,85.,q.y)*(1.-smoothstep(142.,268.,q.y));
+    c *= .39 + 2.5 * light;
+    c *= 1. - .6* smoothstep(204.,260.,q.y) * (1.-smoothstep(-160.,-112.,q.x));
+    c *= 1. - .69*(1.-smoothstep(-235.,-185.,q.x));
+    c *= 1. - .59*smoothstep(225.,295.,q.y);
     gl_FragColor = vec4(c, ao);
   }
 `;
@@ -313,14 +322,17 @@ export function buildWall(stage) {
     }
   }
   const idx = new Uint32Array((nx - 1) * (ny - 1) * 6);
-  for (let j = 0, k = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+  const tops = xs.map(ridge);
+  let k = 0;
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    if (ys[j] > tops[i]) continue;
     const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
     idx[k++] = a; idx[k++] = b; idx[k++] = d; idx[k++] = a; idx[k++] = d; idx[k++] = c;   // 朝 +z（朝镜头）为正面
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.setIndex(new THREE.BufferAttribute(idx.subarray(0, k), 1));
   geo.computeVertexNormals();
 
   // ---- 烘贴图

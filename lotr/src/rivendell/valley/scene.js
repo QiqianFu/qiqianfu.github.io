@@ -1,4 +1,4 @@
-// 图一（《护戒使者》山谷全景）白模的装配。只负责把各部分放进舞台、设好太阳和空气，不含布局数字。
+// 《护戒使者》幽谷大全景的场景装配。
 //
 // 文件分工（都在 src/rivendell/valley/）：
 //   layout.js     镜头和对构图的地标（归主会话，只读）；各领域的数据在 layout-air / -terrain / -buildings / -water / -plants.js
@@ -6,18 +6,22 @@
 //   buildings.js  建筑
 //   water.js      瀑布与水雾
 //   plants.js     树
-//   shot.js       镜头（归主会话，只读）
+//   shot.js       镜头时间、变焦、移轴及配乐节点
+//   skyline.js    山口和远山
+//   pass.js       近景山路、骑手和马
 // 四个 build 函数都收到舞台：buildTerrain(stage)、buildBuildings(stage)、buildWater(stage)、buildPlants(stage)，各返回一个 THREE.Group。
 //   要随时间动的（水流、风）：自写着色器直接用 stage.time（{ value: 秒 }）当 uniform；需要每帧在 JS 里算的，
 //   在返回的 Group 上挂 userData.update = (t) => {…}，这里每帧会调。一切仍须是 t 的纯函数。
-// build(stage) 返回 { duration, match, update(t), camera(t, cam) }（见 page.js），另外带两个调试工具：
+// build(stage) 返回 { duration, match, update(t), camera(t, cam) }（见 page.js），另外带三个调试工具：
 //   demo.shot.landmarks()      把 LANDMARKS 投到 match 那一刻的屏幕上，和参考图的像素位置比，返回表格（像素，参考图 1686×711）
 //   demo.shot.silhouettes()    在 SILHOUETTES 的每一行上从画框边往里扫，找到暗坡轮廓（地形或树挡住视线的最后一列），和参考图比
 //   demo.shot.pick(u, v)       从 match 那一刻的镜头朝屏幕 (u, v)（0..1，左上为 0）打一条线，返回打到的地形 / 后壁的世界坐标
 import * as THREE from 'three';
-import { LANDMARKS, SILHOUETTES, REF } from './layout.js';
+import { CAM, LANDMARKS, SILHOUETTES, REF } from './layout.js';
 import { SUN, AIR } from './layout-air.js';
 import { buildTerrain, heightOwner } from './terrain.js';
+import { buildPass } from './pass.js';
+import { buildSkyline } from './skyline.js';
 import { buildBuildings } from './buildings.js';
 import { buildWater } from './water.js';
 import { buildPlants } from './plants.js';
@@ -28,8 +32,9 @@ export function build(stage) {
   stage.setAir(AIR);
 
   const terrain = buildTerrain(stage), buildings = buildBuildings(stage), water = buildWater(stage), plants = buildPlants(stage);
-  stage.scene.add(terrain, buildings, water, plants);
-  const parts = { terrain, buildings, water, plants };
+  const skyline = buildSkyline(), pass = buildPass(stage);
+  stage.scene.add(terrain, buildings, water, plants, skyline, pass);
+  const parts = { terrain, buildings, water, plants, skyline, pass };
   const updaters = Object.values(parts).map((g) => g.userData.update).filter(Boolean);
 
   const byId = (root, id) => root.children.find((c) => c.name === id);
@@ -51,7 +56,15 @@ export function build(stage) {
   return {
     duration: DURATION, match: MATCH,
     update(t) { for (const u of updaters) u(t); },
-    camera: frameCamera,
+    camera(t, cam) {
+      frameCamera(t, cam);
+      // 逆光的中心随山口上移，避免落幅时的雾把右边的树洗灰。
+      const uv = stage.post.material.uniforms.uHaze.value;
+      const k = Math.tan(CAM.fov * Math.PI/360) / Math.tan(cam.fov * Math.PI/360);
+      uv.x = .5 + .305*k - cam.view.offsetX / cam.view.width;
+      uv.y = .5 + .958*k + cam.view.offsetY / cam.view.height;
+      uv.z = .46*k;
+    },
     beats: BEATS,   // 运镜的关键时刻（秒，见 shot.js），给配乐对点
     parts,   // demo.shot.parts.terrain / buildings / water / plants：调试时可以把某一部分的 visible 关掉
     landmarks() {

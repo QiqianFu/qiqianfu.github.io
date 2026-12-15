@@ -125,7 +125,7 @@ export function buildWater(stage) {
   built.forEach(({ f, strands, order }, fi) => {
     const g = new THREE.Group(); g.name = f.id; g.userData.info = f; g.userData.strands = strands;
     if (strands.length) {
-      const list = f.strands.map((s, i) => (f.on === 'face' ? hugFace(f, s, fi * 10 + i + 1) : { ...s, pts: strands[i] }));
+      const list = f.strands.map((s, i) => (f.on === 'face' ? hugFace(f, s, fi * 10 + i + 1) : { fadeIn: f.id === 'W1' ? 125 : f.id === 'W4' ? 65 : 23, ...s, pts: strands[i] }));
       // 质感：缺省取 WATER.veil（薄处透出岩面、偏暖的白），条目里可以逐项覆盖
       const V = { ...WATER.veil, ...(f.look || {}) };
       const fall = fallMesh(list, lightOf(f.light), { v0: f.v0, g: f.g, vT: f.vT, rate: f.rate ?? 1, lit, seed: fi + 1, ...V,

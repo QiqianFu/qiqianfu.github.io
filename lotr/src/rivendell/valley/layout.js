@@ -14,11 +14,11 @@
 export const REF = { w: 1686, h: 711 };
 
 /** 镜头。eye 是 match 那一刻的机位；pitch / yaw 度（pitch 负 = 俯视，yaw 正 = 向左转）；fov 竖直视角（度）。
- *  整段沿视线方向前后共移动 dolly 米（推近再退回，循环无缝）。 */
+ *  机位固定，变焦和移轴见 shot.js。 */
 export const CAM = {
   eye: [0, 110, 800], pitch: -8.3, yaw: 0, fov: 22,
   near: 5, far: 4000,
-  duration: 16, match: 4, dolly: 8,   // match 必须是 duration / 4（见 shot.js：余弦来回，这一刻机位正好在 eye）
+  duration: 12.275, match: 11.955,
 };
 
 // ---------------------------------------------------------------- 对构图的地标（参考图像素，1686 × 711）
