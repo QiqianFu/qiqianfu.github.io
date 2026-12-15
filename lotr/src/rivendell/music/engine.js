@@ -68,12 +68,6 @@ const MODES = {
   glass: [[1, .115, 4], [2.76, .062, 6], [4.17, .039, 8], [5.42, .02, 12]],
 };
 
-function arrivalFade(t) {
-  const rise = Math.sin(Math.min(1, t / .35) * Math.PI / 2);
-  const fall = Math.max(0, Math.min(1, (4.94 - t) / 1.14));
-  return (rise * fall) ** 2;
-}
-
 export class Engine {
   constructor(ctx, sheet) {
     this.ctx = ctx;
@@ -112,7 +106,7 @@ export class Engine {
   begin(now, t, live) {
     const ctx = this.ctx;
     this.live = live;
-    this.bus = gain(ctx, this.sheet.cut ? arrivalFade(t) : 1);
+    this.bus = gain(ctx, 1);
     this.send = ctx.createConvolver();
     this.send.buffer = this.ir;
     this.send.connect(gain(ctx, .42)).connect(this.bus);
@@ -123,7 +117,7 @@ export class Engine {
     this.align(now, t);
     // 首次从循环附近进入，也要补上一圈未结束的音。
     for (const note of this.sheet.notes) {
-      if (!this.sheet.cut) this.play(note, this.origin - this.sheet.duration + note.t, now);
+      if (note.t + note.length > this.sheet.period + t) this.play(note, this.origin - this.sheet.period + note.t, now);
       if (note.t < t) this.play(note, this.origin + note.t, now);
     }
   }
@@ -131,19 +125,9 @@ export class Engine {
   align(now, t) {
     this.cursor = t;
     this.origin = now - t;
-    if (this.sheet.cut && !this.live) {
-      for (let i = 1; i <= 250; i++) {
-        const x = i / 50;
-        this.bus.gain.linearRampToValueAtTime(arrivalFade(x), this.origin + x);
-      }
-    }
   }
 
   schedule(until, now) {
-    // 实时硬切的淡出也跟随画面，避免慢帧时总线先于镜头收净。
-    if (this.sheet.cut && this.live) {
-      this.bus.gain.setTargetAtTime(arrivalFade(now - this.origin), now, .015);
-    }
     for (const note of this.sheet.notes) {
       if (note.t >= this.cursor && note.t < until) this.play(note, this.origin + note.t, now);
     }
@@ -163,7 +147,12 @@ export class Engine {
     const { part, frequency: f, velocity, pan } = note;
     const rand = random(note.seed);
     const out = ctx.createStereoPanner();
-    out.pan.value = pan;
+    if (Array.isArray(pan)) {
+      const [from, to] = pan;
+      const progress = (when - start) / note.length;
+      out.pan.setValueAtTime(from + (to - from) * progress, when);
+      out.pan.linearRampToValueAtTime(to, end);
+    } else out.pan.value = pan;
     // 错过起音时从当前包络接入，用短斜坡防止非零相位突入。
     let signal = out;
     if (when > start && this.live) {
