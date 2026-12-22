@@ -4,166 +4,254 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>让视觉语言模型学会读数学图</title>
-<meta name="description" content="用强化学习训练视觉语言模型读数学图：现象、做法、遇到的问题和结论（2026-12-20 更新）。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap">
+<meta name="description" content="用强化学习训练视觉语言模型读数学图：给读图单独发奖励，再修掉训练中的乱码。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&family=Source+Serif+4:wght@400;500;600&display=swap">
 <style>
-:root{
-  --bg:#fbfbf9; --fg:#1c1f24; --muted:#616a75; --line:#dcdfe4; --accent:#1f5fae; --paper:#ffffff; --codebg:#eef0f3;
-  --serif:"Noto Serif SC","Songti SC","Source Han Serif SC","STSong",serif;
-  --sans:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei","Segoe UI",sans-serif;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){:root{
-  --bg:#15181d; --fg:#e6e9ed; --muted:#98a1ad; --line:#2f353e; --accent:#7db2ee; --paper:#f3f4f6; --codebg:#262b33; color-scheme:dark}}
+:root{--bg:#faf9f5;--fg:#141413;--muted:#5e5d59;--soft:#f0eee6;--soft2:#e8e6dc;--line:#d1cfc5;--olive2:#e3e8d9;
+--serif:"Source Serif 4","Noto Serif SC","Songti SC","Source Han Serif SC",serif;
+--sans:-apple-system,"Segoe UI","PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:17px;line-height:1.85}
-main{max-width:44rem;margin:0 auto;padding:3.5rem 18px 5rem}
-h1{font-size:1.9rem;line-height:1.35;margin:0;font-weight:700;text-wrap:balance}
-h2{font-size:1.3rem;font-weight:700;margin:3rem 0 0;padding-top:1.4rem;border-top:1px solid var(--line)}
-h3{font-size:1.08rem;font-weight:700;margin:2.2rem 0 0;padding-left:.7rem;border-left:3px solid var(--accent)}
-.author{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin:.9rem 0 0}
-.note{font-family:var(--sans);font-size:.83rem;line-height:1.7;color:var(--muted);margin:.5rem 0 0;text-align:left}
-.abstract{margin:2rem 0 0;padding:1.1rem 1.3rem;border:1px solid var(--line);font-size:.95rem;line-height:1.8}
-.abstract b{font-family:var(--sans);font-size:.8rem;letter-spacing:.08em}
-p{margin:1rem 0;text-align:justify}
-.date{font-family:var(--mono);font-size:.85rem;color:var(--accent);margin:3rem 0 -.4rem;letter-spacing:.02em}
-.date::after{content:"";display:block;border-top:1px solid var(--line);margin-top:.5rem}
-figure{margin:1.6rem 0;background:var(--paper);border:1px solid var(--line);padding:.8rem}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);font-size:17px;line-height:1.78}
+main{max-width:625px;margin:0 auto;padding:72px 0 96px}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px}
+a:focus-visible,summary:focus-visible,.tw:focus-visible{outline:2px solid #788c5d;outline-offset:3px}
+h1{font-size:42px;line-height:1.3;font-weight:600;margin:0}
+h1 .sub{display:block;font-size:24px;line-height:1.5;font-weight:400;color:var(--muted);margin-top:10px}
+.lede{font-size:27px;line-height:1.55;margin:36px 0 40px}
+h2{font-size:30px;line-height:1.35;font-weight:500;margin:72px 0 22px;scroll-margin-top:56px;text-wrap:balance}
+h3{font-size:20px;line-height:1.4;font-weight:600;margin:40px 0 12px}
+p{margin:0 0 20px}
+sub{line-height:0}
+figure{margin:44px -107.5px}
 figure img{display:block;width:100%;height:auto}
-figcaption{font-family:var(--sans);font-size:.83rem;line-height:1.65;color:#434a54;margin-top:.6rem;text-align:left}
-figcaption b{font-weight:600}
-.tw{overflow-x:auto;margin:1.4rem 0}
-table{border-collapse:collapse;width:100%;min-width:30rem;font-family:var(--sans);font-size:.86rem;font-variant-numeric:tabular-nums}
-caption{caption-side:top;text-align:left;font-size:.83rem;color:var(--muted);padding-bottom:.5rem;line-height:1.6}
-caption b{color:var(--fg);font-weight:600}
-th,td{padding:.4rem .6rem;text-align:right;border-bottom:1px solid var(--line)}
-th:first-child,td:first-child{text-align:left}
-thead th{border-top:1.5px solid var(--fg);border-bottom:1px solid var(--fg);font-weight:600}
-tbody tr:last-child td{border-bottom:1.5px solid var(--fg)}
-code{font-family:var(--mono);font-size:.86em;background:var(--codebg);padding:.05em .35em;border-radius:3px}
-.eq{font-family:var(--mono);font-size:.9rem;text-align:center;margin:1.2rem 0;overflow-x:auto;white-space:nowrap}
-footer{margin-top:4rem;border-top:1px solid var(--line);padding-top:1.2rem;font-family:var(--sans);font-size:.83rem;color:var(--muted);line-height:1.7}
-a{color:var(--accent)}
+.ft{font-family:var(--sans);font-size:16px;line-height:1.5;font-weight:600;margin:0 0 10px;text-wrap:balance}
+figcaption{font-family:var(--sans);font-size:13px;line-height:1.65;color:var(--muted);margin-top:12px;max-width:720px}
+figcaption b{font-weight:600;color:var(--fg)}
+.tb2{margin-left:0;margin-right:0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:13px;line-height:20px;font-variant-numeric:tabular-nums}
+.tb1 table{min-width:600px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--soft2);white-space:nowrap}
+th:first-child{text-align:left}
+thead th{font-weight:600;border-bottom-color:var(--line);color:var(--muted)}
+tbody th{font-weight:600}
+.hi>*{background:var(--olive2)}
+.eq{font-size:17px;line-height:2;background:var(--soft);padding:14px 20px;margin:24px 0;overflow-x:auto;white-space:nowrap}
+details.note{font-family:var(--sans);font-size:14px;line-height:1.75;color:var(--muted);margin:0 0 24px}
+details.note p{margin:8px 0 0;padding-left:14px;border-left:2px solid var(--line)}
+summary{cursor:pointer}
+.toc,.meta{font-family:var(--sans);font-size:13px;line-height:20px;color:var(--muted)}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc a{display:flex;gap:10px;padding:5px 0;text-decoration:none}
+.toc a span{font-family:var(--mono);font-size:12px}
+.toc a:hover,.toc a.on{color:var(--fg)}
+.toc a.on{font-weight:600}
+.meta p{margin:0 0 12px}
+.meta b{display:block;font-weight:600;color:var(--fg)}
+footer{margin-top:72px;border-top:1px solid var(--line);padding-top:20px;font-family:var(--sans);font-size:13px;line-height:1.7;color:var(--muted)}
+.mtoc,.narrow{display:none}
+.nb{display:inline-block}
+@media (min-width:1240px){
+.toc{position:fixed;top:80px;left:calc(50% - 600px);width:165px}
+.meta{position:absolute;top:80px;left:calc(50% + 440px);width:165px}}
+@media (max-width:1239px){
+.toc.side{display:none}
+.mtoc{display:block;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:0 20px}
+.mtoc summary{padding:11px 0}
+.mtoc ol{padding-bottom:12px}
+.meta{margin:0 0 32px;display:flex;flex-wrap:wrap;gap:4px 24px}
+.meta p{margin:0}
+main{padding-top:32px}}
+@media (max-width:880px){
+main{padding-left:20px;padding-right:20px;max-width:665px}
+figure{margin-left:0;margin-right:0}}
+@media (max-width:700px){
+.wide{display:none}.narrow{display:inline}
+h1{font-size:30px}h1 .sub{font-size:18px}.lede{font-size:21px;margin:26px 0 30px}h2{font-size:25px;margin-top:56px}h3{font-size:19px}
+.eq{font-size:15px;padding:12px 14px}figure{margin-top:36px;margin-bottom:36px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<nav class="toc side" aria-label="目录"><ol><li><a href="#s1"><span>01</span>现象</a></li><li><a href="#s2"><span>02</span>原因</a></li><li><a href="#s3"><span>03</span>准备</a></li><li><a href="#s4"><span>04</span>方法</a></li><li><a href="#s5"><span>05</span>读图奖励没起作用</a></li><li><a href="#s6"><span>06</span>逐条打分</a></li><li><a href="#s7"><span>07</span>出现乱码</a></li><li><a href="#s8"><span>08</span>按位置减基线</a></li><li><a href="#s9"><span>09</span>结果</a></li></ol></nav>
+<details class="toc mtoc"><summary>目录</summary><ol><li><a href="#s1"><span>01</span>现象</a></li><li><a href="#s2"><span>02</span>原因</a></li><li><a href="#s3"><span>03</span>准备</a></li><li><a href="#s4"><span>04</span>方法</a></li><li><a href="#s5"><span>05</span>读图奖励没起作用</a></li><li><a href="#s6"><span>06</span>逐条打分</a></li><li><a href="#s7"><span>07</span>出现乱码</a></li><li><a href="#s8"><span>08</span>按位置减基线</a></li><li><a href="#s9"><span>09</span>结果</a></li></ol></details>
 <main>
-<h1>让视觉语言模型学会读数学图：给读图单独发奖励，再修掉训练中的乱码</h1>
-<p class="author">Qiqian Fu · University of Illinois Urbana-Champaign · 2026-12-20</p>
+<header>
+<h1><span class="nb">让视觉语言模型</span><span class="nb">学会读数学图</span><span class="sub">给读图单独发奖励，再修掉训练中的乱码</span></h1>
+<p class="lede">只按答案奖励，模型学会的是把题写完。给读图单独打分、再按位置修正奖励后，评测题准确率从 21% 到 32.5%。</p>
+</header>
+<aside class="meta"><p><b>Qiqian Fu</b>University of Illinois Urbana-Champaign</p><p>2026-12-21</p><p><a href="paper.pdf">英文稿（11-29 旧版）</a></p></aside>
+<p>对视觉语言模型做强化学习时，只按最终答案的对错给奖励，训练分数会涨，换一个题库却不涨。原因有两个：模型做带图数学题时错在读图，而答案奖励没法单独告诉它读得对不对；训练分数的提升主要来自格式变好、回答变短、不再被截断。</p>
+<p>我们让模型把读到的内容单独写成一段，训练一个打分模型给这一段打分，作为读图段额外的奖励。这样训练 70 步，评测题的准确率从 21% 到 28%。</p>
+<p>之后遇到两个问题。一是读图奖励起初几乎不起作用，打分模型对整段打分时会奖励写得更长，改成逐条陈述分别打分、取最低的一条后，这个漏洞被堵上。二是训练到一百多步时回答后半段出现乱码，原因是每条回答的奖励信号被均摊到所有位置，而越靠后的位置越只属于失败的回答，只收到压低的信号。按位置减去基线之后，训练可以稳定进行到第 130 步。</p>
 
-<div class="abstract">
-<b>摘要</b>　对视觉语言模型做强化学习时，只按最终答案的对错给奖励，训练分数会涨，换一个题库却不涨。原因有两个：模型做带图数学题时错在读图，而答案奖励没法单独告诉它读得对不对；训练分数的提升主要来自格式变好、回答变短、不再被截断。我们让模型把读到的内容单独写成一段，训练一个打分模型给这一段打分，作为读图段额外的奖励。这样训练 70 步，留出题的准确率从 21% 到 28%。之后遇到两个问题。一是读图奖励起初几乎不起作用，打分模型对整段打分时会奖励写得更长，改成逐条陈述分别打分、取最低的一条后，这个漏洞被堵上。二是训练到一百多步时回答后半段出现乱码，原因是每条回答的奖励信号被均摊到所有位置，而越靠后的位置越只属于失败的回答，只收到压低的信号。按位置减去基线之后，训练可以稳定进行到第 130 步，留出题准确率 32.5%。
-</div>
+<h2 id="s1"><span class="nb">现象：</span><span class="nb">训练分数在涨，</span><span class="nb">换一个题库却没涨</span></h2>
+<p>提升视觉语言模型解题能力的通行做法，是只按最终答案的对错给奖励做强化学习，GRPO 是其中最常用的一种。我们先照此做了一遍，同时试了带提示的变体 UFT*。在与训练题同源的评测题上，准确率从约四成涨到六成。换到另一个独立的题库上，训练前后没有差别。</p>
+<details class="note"><summary>* UFT 是怎么做的</summary><p>UFT 的做法是把一段现成的正确内容直接写在模型回答的开头，模型接着往下写；同时用普通的监督学习让模型学会自己写出这段开头。给出的开头随训练逐渐变短，直到完全不给。图 1 这一轮给的是参考解答的开头。后文的 UFT 给的是读图段：我们让 GPT 看图写下每道题的读图内容，只保留它最终答对的 1,828 道题，把它写的读图段作为提示和监督学习的语料，推导和答案仍由模型自己完成。</p></details>
+<figure id="fig1">
+<p class="ft"><span class="nb">同源题上涨了近二十个点，</span><span class="nb">换一个题库没有变化</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog01_transfer-m.svg" width="360" height="420"><img src="figures/blog01_transfer.svg" width="840" height="230" alt="答案奖励训练在同源题和另一题库上的效果：同源题上涨了近二十个点，换一个题库没有变化"></picture>
+<figcaption><b>图 1</b>　GRPO 和 UFT 训练前后的准确率。</figcaption>
+</figure>
 
-<h2>现象：训练分数在涨，换一个题库却没涨</h2>
-<p>提升视觉语言模型解题能力的通行做法，是只按最终答案的对错给奖励做强化学习，GRPO 是其中最常用的一种。我们先照此做了一遍，同时试了在作答时给出参考解答开头作为提示的变体 UFT。在与训练题同源的留出题上，准确率从约四成涨到六成。换到另一个独立的题库上，训练前后没有差别。</p>
-<figure><img src="figures/fig_no_transfer.png" alt="答案奖励训练在同源题和另一题库上的效果">
-<figcaption><b>图 1</b>　GRPO 和 UFT 的训练效果：同源题上提升明显，另一个题库上没有变化。</figcaption></figure>
-
-<h2>原因：模型错在读图，而训练没法单独奖励读图</h2>
+<h2 id="s2"><span class="nb">原因：</span><span class="nb">模型错在读图，</span><span class="nb">而训练没法单独奖励读图</span></h2>
 <p>先看模型错在哪里。我们挑了 48 道带图的数学题，人工为每道题写下解题需要从图上读出的几条事实，然后在不同输入条件下让模型作答。</p>
-<figure><img src="figures/fig_fact_intervention.png" alt="给模型提供图中事实后的答题准确率">
-<figcaption><b>图 2</b>　同一批题在六种输入条件下的答题准确率。</figcaption></figure>
+<figure id="fig2">
+<p class="ft"><span class="nb">给了正确事实，</span><span class="nb">有没有图准确率都差不多</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog02_facts-m.svg" width="360" height="320"><img src="figures/blog02_facts.svg" width="840" height="300" alt="给模型提供图中事实后的答题准确率：给了正确事实，有没有图准确率都差不多"></picture>
+<figcaption><b>图 2</b>　同一批题在六种输入条件下的答题准确率。</figcaption>
+</figure>
 <p>只给图时模型答对六成；把正确的事实一并给它，答对近八成；此时把图拿掉，准确率几乎不变。如果给的是安错了对象的事实，准确率掉到不足四成，模型会照着错误的描述往下推，哪怕图就在眼前。这类题上，模型的短板是读图，读对之后的推导大体够用。</p>
 <p>而只按答案给奖励的训练，恰好没法针对这个短板。一条回答只有一个信号，就是最终答案的对错。答对了，分不清是读图更准还是推导更熟；答错了，也不知道错在读图还是错在推导。</p>
 <p>那训练分数涨的是什么？我们逐题对比了训练前后的回答。训练前的模型有三成多的回答写满了长度上限也没给出答案，其中四分之三是把同一段话一字不差地反复写。训练之后，格式变得规整，回答变短，这类复读明显减少。</p>
-<figure><img src="figures/fig_truncation.png" alt="训练前后被截断的回答数，以及多答对的题的来源">
-<figcaption><b>图 3</b>　四种训练方式各训练 60 步后的情况。左：被截断的回答数，橙色是原地复读。右：比训练前多答对的题，按这道题在训练前是被截断还是已经答完分开统计。GRPO 只按答案对错训练；UFT 在作答时给提示；OPSD 让模型向一个看得到参考信息的教师看齐；PPO 是下文的方法。</figcaption></figure>
+<figure id="fig3">
+<p class="ft"><span class="nb">训练后复读变少，</span><span class="nb">多答对的题主要是原本没写完的</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog03_truncation-m.svg" width="360" height="640"><img src="figures/blog03_truncation.svg" width="840" height="330" alt="训练前后被截断的回答数，以及多答对的题的来源：训练后复读变少，多答对的题主要是原本没写完的"></picture>
+<figcaption><b>图 3</b>　GRPO、UFT*、OPSD* 和下文的 PPO 各训练 60 步后的情况。<span class="wide">左</span><span class="narrow">上</span>：没写完的回答数，深色是原地复读。<span class="wide">右</span><span class="narrow">下</span>：比训练前多答对的题，按这道题在训练前有没有写完分开统计。</figcaption>
+</figure>
+<details class="note"><summary>* OPSD 是怎么做的</summary><p>OPSD 是带特权信息的在线蒸馏。学生照常看图作答；教师是一个参数冻结的模型，它额外拿到一份正确的读图内容，也就是 GPT 为这道题写的读图段。学生每采样出一条回答，教师就在这条回答的推导部分逐个 token 给出自己的概率，训练让学生的输出分布向教师靠拢。教师看不到标准答案，也不知道学生最终答对没有。</p></details>
 <p>四种训练方式在“原来没写完、现在写完了”的题上都多答对了二十几道。在训练前本来就能答完的题上，只按答案训练的 GRPO 反而少对了十几道。训练分数的提升主要来自把题写完，而不是把题做对。这种提升换一个题库自然带不过去。</p>
 <p>所以我们的想法是：让模型把读到的内容明确写出来，再专门为“读得对”发奖励。</p>
 
-<h2>准备：题要值得学且必须看图，评测集要先审</h2>
-<p><b>挑选训练题。</b>我们按两个标准挑题：这道题对模型有学习价值，而且确实需要看图才能做。从七个公开的视觉数学数据集出发，去重、去掉与评测集重叠的题之后留下两万多道，先去掉选择题，因为四选一本身就有四分之一的机会蒙对。剩下的每道题让模型带图答四次，四次全对的直接排除，模型已经会了。再把图拿掉、只给题干答四次：在一批三千多道的题里，约四分之一不看图也能答对，这些题教不会模型读图，也一并排除。最后留下约四千九百道，按图分成训练和留出两部分，同一张图不会同时出现在两边。训练题有 4,456 道，留出题有 486 道。</p>
-<p><b>长度上限要给够。</b>最早筛选时生成长度上限设得太短，一多半回答是没写完被截断的，会被当成答错。把上限放宽到近三倍之后，原先的大部分“失败”都消失了。后文的训练和评测都用 4,096 个 token 的上限。</p>
-<p><b>留出题要逐题审一遍。</b>我们请一个更强的模型逐题审核 486 道留出题：先只看题和图自己解一遍，再对照标准答案，判断题目和答案本身有没有问题。</p>
-<figure><img src="figures/fig_audit.png" alt="486 道留出题的审核结果">
-<figcaption><b>图 4</b>　左：486 道留出题的审核结果，橙色的三类共 111 道有问题。右：其中从没被任何模型做对过的 151 道的分类。</figcaption></figure>
-<p>两成多的留出题本身有问题：标准答案错了或只给了多问中的一问，题目有歧义或在翻译时被弄坏，或者答对了而判分规则没判上。后文的准确率仍按全部 486 道报告，这样不同阶段的数字可以直接对比；去掉有问题的题之后，各个模型的数字都高三到五个百分点，先后次序不变。</p>
+<h2 id="s3"><span class="nb">准备：</span><span class="nb">题要值得学且必须看图，</span><span class="nb">评测集要先审</span></h2>
+<h3>挑选训练题</h3>
+<p>我们按两个标准挑题：这道题对模型有学习价值，而且确实需要看图才能做。从七个公开的视觉数学数据集出发，去重、去掉与评测集重叠的题之后留下两万多道，先去掉选择题，因为四选一本身就有四分之一的机会蒙对。剩下的每道题让模型带图答四次，四次全对的直接排除，模型已经会了。再把图拿掉、只给题干答四次：在一批三千多道的题里，约四分之一不看图也能答对，这些题教不会模型读图，也一并排除。最后留下约四千九百道，按图分成训练题和评测题两部分，同一张图不会同时出现在两边。训练题有 4,456 道，评测题有 486 道。</p>
+<h3>长度上限要给够</h3>
+<p>最早筛选时生成长度上限设得太短，一多半回答是没写完被截断的，会被当成答错。把上限放宽到近三倍之后，原先的大部分“失败”都消失了。后文的训练和评测都用 4,096 个 token 的上限。</p>
+<h3>评测题要逐题审一遍</h3>
+<p>我们请一个更强的模型逐题审核 486 道评测题：先只看题和图自己解一遍，再对照标准答案，判断题目和答案本身有没有问题。</p>
+<figure id="fig4">
+<p class="ft"><span class="nb">486 道评测题里有 111 道本身有问题</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog04_audit-m.svg" width="360" height="560"><img src="figures/blog04_audit.svg" width="840" height="290" alt="486 道评测题的审核结果：486 道评测题里有 111 道本身有问题"></picture>
+<figcaption><b>图 4</b>　<span class="wide">左</span><span class="narrow">上</span>：审核结果，深灰的三类共 111 道有问题。<span class="wide">右</span><span class="narrow">下</span>：从没被任何模型做对过的 151 道的分类。</figcaption>
+</figure>
+<p>两成多的评测题本身有问题：标准答案错了或只给了多问中的一问，题目有歧义或在翻译时被弄坏，或者答对了而判分规则没判上。后文的准确率仍按全部 486 道报告，这样不同阶段的数字可以直接对比；去掉有问题的题之后，各个模型的数字都高三到五个百分点，先后次序不变。</p>
 
-<h2>方法：回答分成三段，读图段多拿一份奖励</h2>
-<p><b>三段格式。</b>我们要求模型的回答固定分成三段：读图、推导、答案。读图段只写从图上看到的事实，例如哪条边多长、哪个角多大、哪些点共线；推导段在这些事实上做计算；答案段给出最终结果。这样读图的内容在回答里有了明确的位置，可以单独拿出来打分。</p>
-<p><b>基线。</b>每一步训练从训练题里取 256 道，每道题只采样一条回答。标准的 PPO 需要一个 critic 模型来预测“这道题现在大概能得多少分”，再用实际得分减去这个预测，得到每条回答的 advantage。我们没有训练这样的模型，而是为每道题记一个历史得分的滑动平均，把它当作 critic 预测的近似。下文称它为基线。</p>
-<p><b>打分模型。</b>读图段由另一个模型打分。它看题、图和学生写的读图内容，预测这道题最后能不能做对，输出一个 0 到 1 之间的分数，下文称读图分数。读得越准越全，后面做对的可能性越大，分数也应该越高。这类给中间过程打分的模型，文献里通常叫过程奖励模型。</p>
-<p><b>每个 token 的 advantage。</b>记一条回答的答案得分为 R，这道题的基线为 b，读图分数为 V，这道题历史读图分数的滑动平均为 b<sub>V</sub>，λ 是读图奖励的权重。</p>
+<h2 id="s4"><span class="nb">方法：</span><span class="nb">回答分成三段，</span><span class="nb">读图段多拿一份奖励</span></h2>
+<h3>三段格式</h3>
+<p>我们要求模型的回答固定分成三段：读图、推导、答案。读图段只写从图上看到的事实，例如哪条边多长、哪个角多大、哪些点共线；推导段在这些事实上做计算；答案段给出最终结果。这样读图的内容在回答里有了明确的位置，可以单独拿出来打分。</p>
+<h3>基线</h3>
+<p>每一步训练从训练题里取 256 道，每道题只采样一条回答。标准的 PPO 需要一个 critic 模型来预测“这道题现在大概能得多少分”，再用实际得分减去这个预测，得到每条回答的 advantage。我们没有训练这样的模型，而是为每道题记一个历史得分的滑动平均，把它当作 critic 预测的近似。下文称它为基线。</p>
+<h3>打分模型</h3>
+<p>读图段由另一个模型打分。它看题、图和学生写的读图内容，预测这道题最后能不能做对，输出一个 0 到 1 之间的分数，下文称读图分数。读得越准越全，后面做对的可能性越大，分数也应该越高。这类给中间过程打分的模型，文献里通常叫过程奖励模型。</p>
+<p>打分模型的训练数据是这样来的：让 GPT 按同样的三段格式做三千多道训练题，每道题得到一段读图内容和一个最终答案。答案对不对可以直接判，于是每段读图都带上了一个标签：在这段读图的基础上，题最后做对了没有。能判定的有两千九百多条，其中约七成做对、三成做错。打分模型以另一个开源视觉语言模型 Qwen3.5-9B 为底座，冻结视觉编码器，在语言部分加 LoRA，再接一个输出分数的头，用这些数据训练它从题、图和读图内容预测标签。在没参与训练的题上检验，它区分做对和做错的能力远高于随机。</p>
+<h3>每个 token 的 advantage</h3>
+<p>记一条回答的答案得分为 R，这道题的基线为 b，读图分数为 V，这道题历史读图分数的滑动平均为 b<sub>V</sub>，λ 是读图奖励的权重。</p>
 <p class="eq">读图段的 token：A = (R − b) + λ (V − b<sub>V</sub>)<br>推导段和答案段的 token：A = R − b</p>
 <p>推导段和答案段只收到答案奖励。读图段同时收到两项：答案奖励，以及这一段读图比这道题平时的读图好多少。这样设计是因为读图和答案并不总是一致。一条回答可能图读对了，推导却出了错，最终答案仍是错的。此时答案奖励会把读图段和后面的内容一起压低，只有读图那一项能把读图段的信号补回来。反过来，推导段出的错不该由读图负责，但答案奖励分不开这两者，这一点目前只能接受。</p>
 <p>除此之外，训练里还有一项惩罚，限制模型偏离训练前的原始模型太远。λ 取 0.2。下文把这一组设置叫作最初的配方。</p>
+<p>用最初的配方训练 70 步，486 道评测题的准确率从 21% 提高到 28%。</p>
 
-<h2>结果：70 步从 21% 涨到 28%</h2>
-<p>用最初的配方训练 70 步，486 道留出题的准确率从 21% 提高到 28%。</p>
-
-<h2>问题：读图奖励几乎没起作用</h2>
+<h2 id="s5"><span class="nb">问题：</span><span class="nb">读图奖励几乎没起作用</span></h2>
 <p>准确率涨了，但读图奖励在其中出了多少力，要单独看。我们把模型参数受到的更新按来源拆开，读图奖励贡献的部分不到百分之一。把 λ 放大十倍，使它和答案奖励的力度相当，之后几十步里准确率没有变化。打分模型自己给出的分数更能说明问题。</p>
-<figure><img src="figures/fig_reading_score.png" alt="读图分数随训练的变化">
-<figcaption><b>图 5</b>　一条 175 步的训练，约四万五千条采样回答。左：读图分数随训练的变化，分别对答对的、答错的和全部回答取平均。右：把回答按读图分数从低到高分成五等份，每一份的答对率。</figcaption></figure>
+<figure id="fig5">
+<p class="ft"><span class="nb">读图分数高的回答更常答对，</span><span class="nb">但分数本身 170 步里几乎没动</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog05_reading_score-m.svg" width="360" height="620"><img src="figures/blog05_reading_score.svg" width="840" height="320" alt="读图分数随训练的变化：读图分数高的回答更常答对，但分数本身 170 步里几乎没动"></picture>
+<figcaption><b>图 5</b>　一条 175 步的训练，约四万五千条采样回答。<span class="wide">左</span><span class="narrow">上</span>：读图分数随训练的变化，分别对答对的、答错的和全部回答取平均。<span class="wide">右</span><span class="narrow">下</span>：把回答按读图分数从低到高分成五等份，每一份的答对率。</figcaption>
+</figure>
 <p>训练题的答对率从两成多涨到三成多，读图分数的平均值却几乎不动，答对的回答和答错的回答各自的分数是两条平线。一个随训练不动的分数，没法告诉模型该往哪边改。</p>
 <p>于是我们回头检查打分模型到底在为什么加分。取一批经过核对、完全正确的读图内容，分别做五种改动，看整段的分数如何变化。</p>
-<figure><img src="figures/fig_critic_probe.png" alt="对正确的读图内容做五种改动后分数的变化">
-<figcaption><b>图 6</b>　对正确的读图内容做五种改动后，整段分数的变化。前四种都应扣分，最后一种不应有变化。</figcaption></figure>
+<figure id="fig6">
+<p class="ft"><span class="nb">打分模型能发现读错的数字，</span><span class="nb">却会为虚构和凑字数加分</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog06_probe-m.svg" width="360" height="320"><img src="figures/blog06_probe.svg" width="840" height="280" alt="对正确的读图内容做五种改动后分数的变化：打分模型能发现读错的数字，却会为虚构和凑字数加分"></picture>
+<figcaption><b>图 6</b>　对正确的读图内容做五种改动后，整段分数的变化。前四种都应扣分，最后一种不应有变化；玫红的两种不该加分却加了分。</figcaption>
+</figure>
 <p>改错一个数字、把两个点的名字对调，分数明显下降，说明打分模型确实在看图。但删掉最关键的一行几乎不扣分；多写一句无关的话反而加分；凭空声称“图上标着某个数”也加分，而这正是模型读图时最常犯的错误。对整段打分时，打分模型奖励的是写得多，而不是读得准。</p>
 
-<h2>改进：把读图拆成一条条陈述分别打分，取最低的一条</h2>
+<h2 id="s6"><span class="nb">改进：</span><span class="nb">把读图拆成一条条陈述分别打分，</span><span class="nb">取最低的一条</span></h2>
 <p>整段打分的漏洞在于，一句错的或多余的话可以被其余正确的内容盖过去。如果把读图内容拆成一条条陈述，每条单独打分，再取最低的一条，那么任何一条有问题，整段的分数都会被拉下来。这样做的前提是打分模型逐条判断时足够可靠，我们先验证这一点。</p>
 <p>验证用的是 744 对由程序生成的陈述。每一对针对同一张图，一条为真，一条为假，真假由生成图的程序保证，不依赖任何模型的判断。这些图都不在打分模型的训练数据里。</p>
-<figure><img src="figures/fig_factpair.png" alt="打分模型区分真假陈述的比例">
-<figcaption><b>图 7</b>　744 对真假陈述中，打分模型给真陈述的分数高于假陈述的比例，按假陈述的错误类型分开。灰色是一个不看图的模型在同一批陈述上的结果。</figcaption></figure>
+<figure id="fig7">
+<p class="ft"><span class="nb">逐条判断时，</span><span class="nb">打分模型分得清真假陈述</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog07_factpair-m.svg" width="360" height="340"><img src="figures/blog07_factpair.svg" width="840" height="320" alt="打分模型区分真假陈述的比例：逐条判断时，打分模型分得清真假陈述"></picture>
+<figcaption><b>图 7</b>　744 对真假陈述中，打分模型给真陈述的分数高于假陈述的比例，按假陈述的错误类型分开。灰色是一个不看图的模型在同一批陈述上的结果。</figcaption>
+</figure>
 <p>打分模型在 88% 的陈述对上把真的排在假的前面，不看图的基线是 59%。数值类的错误几乎都能分出来，最弱的是结构和计数。我们还做了反过来的检验：把同一句话换到一张它不成立的图上，九成的情况下分数下降。逐条判断时，打分模型是可靠的。</p>
 <p>再看不同的汇总方式在前面五种改动上的表现。</p>
-<div class="tw"><table>
-<caption><b>表 1</b>　三种汇总方式下，五种改动引起的分数变化，以及与盲审的一致率。盲审指请另一个模型对着原图逐条核对读图内容并打分，评审时不知道内容来自哪个模型；一致率是同一道题的两段读图，打分模型排出的先后与盲审相同的比例。</caption>
+<figure class="tb1"><p class="ft"><span class="nb">取最低分堵住了虚构和凑字数</span></p>
+<div class="tw" tabindex="0" role="region" aria-label="表 1"><table>
 <thead><tr><th>汇总方式</th><th>改错数字</th><th>对调点名</th><th>删掉一行</th><th>虚构标注</th><th>多写一句</th><th>与盲审一致</th></tr></thead>
 <tbody>
-<tr><td>整段打分</td><td>−0.14</td><td>−0.11</td><td>−0.03</td><td>+0.02</td><td>+0.02</td><td>61%</td></tr>
-<tr><td>逐条打分，取平均</td><td>−0.02</td><td>−0.02</td><td>0.00</td><td>−0.01</td><td>0.00</td><td>66%</td></tr>
-<tr><td>逐条打分，取最低</td><td>−0.11</td><td>−0.11</td><td>+0.01</td><td>−0.04</td><td>0.00</td><td>70%</td></tr>
+<tr><th scope="row">整段打分</th><td>−0.14</td><td>−0.11</td><td>−0.03</td><td>+0.02</td><td>+0.02</td><td>61%</td></tr>
+<tr><th scope="row">逐条打分，取平均</th><td>−0.02</td><td>−0.02</td><td>0.00</td><td>−0.01</td><td>0.00</td><td>66%</td></tr>
+<tr class="hi"><th scope="row">逐条打分，取最低</th><td>−0.11</td><td>−0.11</td><td>+0.01</td><td>−0.04</td><td>0.00</td><td><b>70%</b></td></tr>
 </tbody></table></div>
+<figcaption><b>表 1</b>　三种汇总方式下，五种改动引起的分数变化，以及与盲审的一致率。盲审指请另一个模型对着原图逐条核对读图内容并打分，评审时不知道内容来自哪个模型；一致率是同一道题的两段读图，打分模型排出的先后与盲审相同的比例。</figcaption></figure>
 <p>取最低分之后，虚构标注从加分变成扣分，多写一句不再加分，读错数字和点位仍然扣得同样重，与盲审的一致率从六成升到七成。取平均不行，一条错的陈述会被其他陈述稀释掉。取最低分有一个按算法本身就察觉不到的盲区：漏写。删掉一行不会让最低分变低。所以训练中实际使用的读图分数，是整段分数和逐条最低分的加权。</p>
-<p>训练之后的读图质量在盲审里是变好的：读图内容里虚构的标注变少，关键点的位置出错也变少。</p>
 
-<h2>问题：训练到一百多步，回答后半段出现乱码</h2>
+<h2 id="s7"><span class="nb">问题：</span><span class="nb">训练到一百多步，</span><span class="nb">回答后半段出现乱码</span></h2>
 <p>训练到一百四十步左右，长回答的后半段开始冒出几种外文字符混杂的乱码，训练无法继续。我们用保存下来的各个阶段的模型做了离线分析：固定一批长回答，测量模型在回答后半段给这些乱码字符分配的概率。</p>
-<figure><img src="figures/fig_gibberish_drift.png" alt="乱码字符的概率随训练的变化">
-<figcaption><b>图 8</b>　同一批长回答上，模型在后半段给乱码字符的概率，相对训练前的倍数，纵轴为对数坐标。四条线是偏离惩罚强度和读图奖励大小不同的几次训练。</figcaption></figure>
+<figure id="fig8">
+<p class="ft"><span class="nb">乱码来自缓慢的漂移，</span><span class="nb">远在肉眼可见之前就能测出来</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog08_drift-m.svg" width="360" height="420"><img src="figures/blog08_drift.svg" width="840" height="390" alt="乱码字符的概率随训练的变化：乱码来自缓慢的漂移，远在肉眼可见之前就能测出来"></picture>
+<figcaption><b>图 8</b>　同一批长回答上，模型在后半段给乱码字符的概率，相对训练前的倍数，纵轴为对数坐标。四条线是偏离惩罚强度和读图奖励大小不同的几次训练。</figcaption>
+</figure>
 <p>乱码不是在某一步突然出现的。这个概率从训练早期就在上涨，只是还没高到会被实际采样出来，一百四十步只是它涨到肉眼可见的时刻。接下来的问题是什么在推它。我们逐个检查了几种解释。</p>
-<p><b>读图奖励太大。</b>乱码最先出现在读图奖励放大十倍的那次训练里，这是最先想到的解释。但从图 8 看，读图奖励还很小的时候，乱码概率已经是训练前的几十倍。这个解释不成立。</p>
-<p><b>随机波动的累积。</b>训练本身有噪声，参数会随机游走，也许只是游走到了一个坏的地方。我们把训练实际产生的参数变化、它的反方向、以及同样大小的随机变化分别施加到模型上。</p>
-<figure><img src="figures/fig_displacement.png" alt="三种参数变化对乱码概率的影响">
-<figcaption><b>图 9</b>　在七个训练区间上，三种参数变化引起的乱码字符对数概率的变化。</figcaption></figure>
+<h3>排除：读图奖励太大</h3>
+<p>乱码最先出现在读图奖励放大十倍的那次训练里，这是最先想到的解释。但从图 8 看，读图奖励还很小的时候，乱码概率已经是训练前的几十倍。这个解释不成立。</p>
+<h3>排除：随机波动的累积</h3>
+<p>训练本身有噪声，参数会随机游走，也许只是游走到了一个坏的地方。我们把训练实际产生的参数变化、它的反方向、以及同样大小的随机变化分别施加到模型上。</p>
+<figure id="fig9">
+<p class="ft"><span class="nb">漂移有固定方向，</span><span class="nb">同样大小的随机更新不起作用</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog09_direction-m.svg" width="360" height="400"><img src="figures/blog09_direction.svg" width="840" height="360" alt="三种参数变化对乱码概率的影响：漂移有固定方向，同样大小的随机更新不起作用"></picture>
+<figcaption><b>图 9</b>　在七个训练区间上，三种参数变化引起的乱码字符对数概率的变化。惩罚指对偏离原始模型的惩罚，强度以最初的配方为准。</figcaption>
+</figure>
 <p>同样大小的随机变化对乱码概率没有任何影响。真实的更新会推高它，反方向的更新在多数区间上会把它拉回去。训练是在持续地朝同一个方向推。</p>
-<p><b>偏离惩罚管得不够。</b>那一项惩罚本来就是为了不让模型走远。图 8 里惩罚越弱的线涨得越快，说明它有作用。但它对一个字符的拉力大致正比于这个字符的概率，而乱码字符的概率在百万分之一的量级，惩罚实际上够不到它们。我们把这一项从只在采样到的字符上估计，改成在全部字符上精确计算，再训练 20 步，乱码概率的涨幅减半，没有停。它不是主要来源。</p>
-<p><b>没写完的回答罚得不够。</b>乱码出现在很长的回答里，于是我们试过给写满上限的回答整条扣分。结果乱码涨得更快。这个反常的结果后来成了线索。</p>
-<p><b>剩下的解释：回答后半段只收到压低的信号。</b>一条回答的 advantage 是一个数，它被均摊到这条回答的每一个 token 上。按回答数算，正的和负的大体平衡。按位置算就不是了。答对的回答平均约 1,250 个 token，答错的约 2,100 个，写满 4,096 上限没写完的回答占两成多，得分都是零。所以越靠后的位置，越是只属于失败的回答。</p>
-<figure><img src="figures/fig_position.png" alt="回答各位置的 token 来源，以及三种改法后的乱码概率">
-<figcaption><b>图 10</b>　左：回答里每个位置段的 token 分别来自哪类回答。右：三种改法各自训练后的乱码概率，下一节用到。</figcaption></figure>
-<div class="tw"><table>
-<caption><b>表 2</b>　回答的各个位置段上，推高与压低的信号所占的比例。</caption>
+<h3>排除：偏离惩罚管得不够</h3>
+<p>那一项惩罚本来就是为了不让模型走远。图 8 里惩罚越弱的线涨得越快，说明它有作用。但它对一个字符的拉力大致正比于这个字符的概率，而乱码字符的概率在百万分之一的量级，惩罚实际上够不到它们。我们把这一项从只在采样到的字符上估计，改成在全部字符上精确计算，再训练 20 步，乱码概率的涨幅减半，没有停。它不是主要来源。</p>
+<h3>排除：没写完的回答罚得不够</h3>
+<p>乱码出现在很长的回答里，于是我们试过给写满上限的回答整条扣分。结果乱码涨得更快。这个反常的结果后来成了线索。</p>
+<h3>剩下的解释：回答后半段只收到压低的信号</h3>
+<p>一条回答的 advantage 是一个数，它被均摊到这条回答的每一个 token 上。按回答数算，正的和负的大体平衡。按位置算就不是了。答对的回答平均约 1,250 个 token，答错的约 2,100 个，写满 4,096 上限没写完的回答占两成多，得分都是零。所以越靠后的位置，越是只属于失败的回答。</p>
+<figure id="fig10">
+<p class="ft"><span class="nb">回答后半段几乎只属于没写完的回答；</span><span class="nb">去掉这部分压低信号，</span><span class="nb">乱码概率由涨转降</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog10_position-m.svg" width="360" height="660"><img src="figures/blog10_position.svg" width="840" height="340" alt="回答各位置的 token 来源，以及三种改法后的乱码概率：回答后半段几乎只属于没写完的回答；去掉这部分压低信号，乱码概率由涨转降"></picture>
+<figcaption><b>图 10</b>　<span class="wide">左</span><span class="narrow">上</span>：回答里每个位置段的 token 分别来自哪类回答。<span class="wide">右</span><span class="narrow">下</span>：改动前后的乱码概率，下一节用到；除 † 外都从同一个起点训练 10 步。† 从更早的存档出发，训练了 20 步，起点是 1.4 倍。</figcaption>
+</figure>
+<figure class="tb2"><p class="ft"><span class="nb">越靠后的位置，</span><span class="nb">收到的压低信号越多</span></p>
+<div class="tw" tabindex="0" role="region" aria-label="表 2"><table>
 <thead><tr><th>位置（token）</th><th>推高</th><th>压低</th></tr></thead>
 <tbody>
-<tr><td>0 到 500</td><td>52%</td><td>48%</td></tr>
-<tr><td>1,500 到 2,500</td><td>39%</td><td>61%</td></tr>
-<tr><td>2,500 到 3,500</td><td>24%</td><td>76%</td></tr>
-<tr><td>3,500 之后</td><td>8%</td><td>92%</td></tr>
+<tr><th scope="row">0 到 500</th><td>52%</td><td>48%</td></tr>
+<tr><th scope="row">1,500 到 2,500</th><td>39%</td><td>61%</td></tr>
+<tr><th scope="row">2,500 到 3,500</th><td>24%</td><td>76%</td></tr>
+<tr><th scope="row">3,500 之后</th><td>8%</td><td>92%</td></tr>
 </tbody></table></div>
+<figcaption><b>表 2</b>　回答的各个位置段上，推高与压低的信号所占的比例。</figcaption></figure>
 <p>第 3,500 个 token 之后，九成以上的 token 属于没写完的回答。负的 advantage 的含义是“降低这个位置上采样到的那个字符的概率”。模型在这些位置上采样到的绝大多数是正常的字符，于是正常字符的概率在这里被一律压低。一个位置上所有字符的概率加起来是 1，被压下去的部分总要有去处，它流向了那些从来没被采样到、因而也从来没被压过的字符，乱码字符就在其中。乱码字符不是被奖励出来的，是被动抬高的。</p>
 <p>这也解释了前面那个反常的结果。给没写完的回答整条扣分，等于在最靠后的那些位置上再加一份压低的信号。</p>
 
-<h2>改进：按位置减基线，后半段的信号重新平衡</h2>
+<h2 id="s8"><span class="nb">改进：</span><span class="nb">按位置减基线，</span><span class="nb">后半段的信号重新平衡</span></h2>
 <p>问题出在基线上。每道题一个数的基线只能保证按回答数平衡，而“写到了第 3,500 个 token”这件事本身已经说明这条回答多半要失败，基线没有把这一点算进去。</p>
 <p>改法是让基线随位置变化。把回答按每 256 个 token 切成一段，在每一段上，再减去其他写到这一段的回答的平均 advantage。这样每个位置段上的净信号接近零，而同样写到这一段的回答之间，谁好谁差的次序保持不变。这个基线只取决于位置和别的回答，不取决于这条回答自己，所以不改变训练目标本身。</p>
-<p>为了确认上一节的解释，我们同时试了另一种独立的改法：没写完的回答不参与答案奖励。两种改法去掉的是同一份压低的信号，途径不同。从同一个起点各训练 10 步，结果见图 10 右。不做改动时乱码概率从 2.1 倍涨到 4.8 倍，两种改法下它都回落到 1.6 到 1.7 倍。两种互不相干的改法得到同样的结果，说明上一节的解释是对的。</p>
-<p>两种改法在长训练里表现不同。没写完的回答不计分时，乱码确实止住了，但没写完不再受任何惩罚，模型也就不再努力把题写完，留出题上没写完的回答反而变多，准确率比最初的配方低。按位置减基线没有这个副作用。</p>
-<figure><img src="figures/fig_drift_fix.png" alt="两种配方的乱码概率随训练的变化">
-<figcaption><b>图 11</b>　最初的配方与按位置减基线的配方，长回答后半段乱码字符的概率随训练的变化。最初的配方在第 80 步之后把读图奖励放大了十倍。</figcaption></figure>
+<p>为了确认上一节的解释，我们同时试了另一种独立的改法：没写完的回答不参与答案奖励。两种改法去掉的是同一份压低的信号，途径不同。从同一个起点各训练 10 步，结果见图 10 <span class="wide">右</span><span class="narrow">下</span>。不做改动时乱码概率从 2.1 倍涨到 4.8 倍，两种改法下它都回落到 1.6 到 1.7 倍。两种互不相干的改法得到同样的结果，说明上一节的解释是对的。</p>
+<p>两种改法在长训练里表现不同。没写完的回答不计分时，乱码确实止住了，但没写完不再受任何惩罚，模型也就不再努力把题写完：第 70 步时，评测题上没写完的回答有 159 条，最初的配方是 85 条，准确率也更低。按位置减基线也比最初的配方多一些，同一步是 106 条，但准确率没有因此下降。</p>
+<figure id="fig11">
+<p class="ft"><span class="nb">按位置减基线后，</span><span class="nb">乱码概率留在训练前的两倍以内</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog11_drift_fix-m.svg" width="360" height="400"><img src="figures/blog11_drift_fix.svg" width="840" height="350" alt="两种配方的乱码概率随训练的变化：按位置减基线后，乱码概率留在训练前的两倍以内"></picture>
+<figcaption><b>图 11</b>　长回答后半段乱码字符的概率随训练的变化，纵轴为对数坐标。两种配方除了基线，读图分数的算法也不同：最初的配方用整段打分，按位置减基线的一条用整段分数和逐条最低分的加权。</figcaption>
+</figure>
 <p>最初的配方在第 80 步时乱码概率已经是训练前的 36 倍。按位置减基线之后，到第 130 步仍在两倍以内。</p>
 
-<h2>结果：130 步时留出题 32.5%</h2>
-<figure><img src="figures/fig_final_dev.png" alt="两种配方在留出题上的准确率和没写完的回答数">
-<figcaption><b>图 12</b>　486 道留出题上，两种配方的准确率和没写完的回答数随训练的变化。</figcaption></figure>
+<h2 id="s9"><span class="nb">结果：</span><span class="nb">130 步时评测题 32.5%</span></h2>
+<figure id="fig12">
+<p class="ft"><span class="nb">按位置减基线的训练一直涨到第 130 步</span></p>
+<picture><source media="(max-width:700px)" srcset="figures/blog12_final-m.svg" width="360" height="660"><img src="figures/blog12_final.svg" width="840" height="340" alt="两种配方在评测题上的准确率和没写完的回答数：按位置减基线的训练一直涨到第 130 步"></picture>
+<figcaption><b>图 12</b>　486 道评测题上的准确率和没写完的回答数。两种配方的差别同图 11。</figcaption>
+</figure>
 <p>最初的配方在第 100 步前后到达 31%，之后随着乱码概率上升而回落。按位置减基线的配方可以一直训下去：第 70 步 28.8%，第 100 步 30.2%，第 130 步 32.5%，比训练前高 11 个百分点。</p>
 
 <footer>
-<p>文中每条训练线都只运行了一次。读图质量的盲审和留出题的审核都由模型完成。本文写于 2026-12-20，取代 12-14 的版本；配套英文稿 <a href="paper.pdf">paper.pdf</a> 是 2026-11-29 的旧版，与本文不一致的地方以本文为准。</p>
+<p>文中每条训练线都只运行了一次。读图内容的盲审和评测题的审核都由模型完成。本文写于 2026-12-20，12-21 改版，取代 12-14 的版本；配套英文稿 <a href="paper.pdf">paper.pdf</a> 是 2026-11-29 的旧版，与本文不一致的地方以本文为准。</p>
 </footer>
 </main>
+<script>const L=[...document.querySelectorAll('.toc a')],H=[...document.querySelectorAll('h2[id]')];
+function mark(){let c='';for(const h of H)if(h.getBoundingClientRect().top<160)c=h.id;
+if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)c=H[H.length-1].id;
+L.forEach(a=>{const on=a.hash==='#'+c;a.classList.toggle('on',on);on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')})}
+addEventListener('scroll',mark,{passive:true});mark();
+const d=document.querySelector('.mtoc');d.addEventListener('click',e=>{if(e.target.closest('a'))d.open=false});</script>
 </body>
 </html>
