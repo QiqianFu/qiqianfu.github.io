@@ -1,0 +1,1 @@
+import{build as e}from"./jetty_pavilion_small-Br7iEBZ3.js";const t={footprint:[7,6],height:5.88,overwater:!0};function n(n){return e(n,t.footprint[0])}export{n as build,t as meta};
