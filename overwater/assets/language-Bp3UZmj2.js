@@ -1,0 +1,1 @@
+const e=typeof document<`u`&&document.documentElement.dataset.lang===`en`,t=(t,n)=>e?n:t;export{t};

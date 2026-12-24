@@ -6,17 +6,22 @@
 <title>海上度假村</title>
 <meta name="description" content="第一人称 3D 海岛开放世界游戏，用 WebGPU 在桌面浏览器里实时绘制。可以在海岛上散步、游泳潜水、钓鱼、开电瓶车、骑水上摩托，在吧台点酒，夜里还有潜行寻宝玩法。写实的热带沙滩、水屋和海浪，有正午、落日、暮色和夜晚四个时段。" />
 <link rel="icon" href="data:," />
-<style>html,body{background:#0b1a22;height:100%;margin:0;overflow:hidden}canvas{display:block}#hud{color:#fff;white-space:pre;pointer-events:none;background:#0008;margin:0;padding:8px 10px;font:12px/1.5 ui-monospace,monospace;position:fixed;top:12px;left:12px}#poster{z-index:20;background:#6f9fb0 50%/auto 100% no-repeat;transition:opacity 1.4s;position:fixed;inset:0}#cover{z-index:10;text-align:center;color:#eaf6f4;background:linear-gradient(#0d3b46,#0b1a22);place-content:center;gap:14px;font:clamp(15px,1.7vh,26px)/1.6 system-ui,sans-serif;transition:opacity .9s;display:grid;position:fixed;inset:0}#cover b{letter-spacing:.3em;margin-right:-.3em;font:600 3em/1.2 Songti SC,Noto Serif CJK SC,serif}#cover i{background:#ffffff24;border-radius:2px;width:17em;height:2px;margin:6px auto 0;overflow:hidden}#cover i:after{content:"";height:100%;width:var(--done,4%);background:#ffdc96;transition:width .3s;display:block}#cover.bad span{max-width:32em;line-height:1.9}#cover.bad i{display:none}</style>
-  <script type="module" crossorigin src="./assets/index-Cq1nOY0X.js"></script>
+<style>html,body{background:#0b1a22;height:100%;margin:0;overflow:hidden}canvas{display:block}#hud{color:#fff;white-space:pre;pointer-events:none;background:#0008;margin:0;padding:8px 10px;font:12px/1.5 ui-monospace,monospace;position:fixed;top:12px;left:12px}#poster{z-index:20;background:#6f9fb0 50%/auto 100% no-repeat;transition:opacity 1.4s;position:fixed;inset:0}#cover{z-index:10;text-align:center;color:#eaf6f4;background:linear-gradient(#0d3b46,#0b1a22);place-content:center;gap:14px;font:clamp(15px,1.7vh,26px)/1.6 system-ui,sans-serif;transition:opacity .9s;display:grid;position:fixed;inset:0}#cover b{letter-spacing:.3em;margin-right:-.3em;font:600 3em/1.2 Songti SC,Noto Serif CJK SC,serif}#cover i{background:#ffffff24;border-radius:2px;width:17em;height:2px;margin:6px auto 0;overflow:hidden}#cover i:after{content:"";height:100%;width:var(--done,4%);background:#ffdc96;transition:width .3s;display:block}html[lang=en] #cover b{letter-spacing:.14em;margin-right:-.14em;font-family:Iowan Old Style,Palatino Linotype,Palatino,Book Antiqua,Georgia,serif}#cover.bad span{max-width:32em;line-height:1.9}#cover.bad i{display:none}</style>
+  <script type="module" crossorigin src="./assets/index-Cd0fv2Io.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-P3Pd_6ND.js">
   <link rel="modulepreload" crossorigin href="./assets/three-DtgLhtGP.js">
-  <link rel="modulepreload" crossorigin href="./assets/models-D1roQHc-.js">
-  <link rel="modulepreload" crossorigin href="./assets/island-Dyk_XtOj.js">
-  <link rel="stylesheet" crossorigin href="./assets/island-D8R5ggAu.css">
-  <link rel="stylesheet" crossorigin href="./assets/index-Dew9YMHi.css">
+  <link rel="modulepreload" crossorigin href="./assets/models-B56raWgP.js">
+  <link rel="modulepreload" crossorigin href="./assets/island-CIsul6NY.js">
+  <link rel="stylesheet" crossorigin href="./assets/island-C_cqfvDE.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-BQQpD0Ej.css">
 </head>
 <body><div id="cover"><b>海上度假村</b><span>正在靠近小岛…</span><i></i></div><div id="poster"></div>
 <script>
+// the language, before anything is loaded (src/world/language.ts): ?lang=, else the setting, else the browser; test pages are Chinese
+(function(){var q=new URLSearchParams(location.search),m=q.get('menu'),l=q.get('lang'),d=document.documentElement,s=null;
+try{s=JSON.parse(localStorage.getItem('maldives.settings')||'{}').language}catch(e){}
+if(l!=='zh'&&l!=='en'){var test=m==='0'||(m!=='1'&&['view','bench','mode','demo','life','fps','tier','sound'].some(function(k){return q.has(k)}));l=s==='zh'||s==='en'?s:test||m==='1'||/^zh\b/i.test(navigator.language)?'zh':'en'}
+d.dataset.lang=l;if(l==='en'){d.lang='en';document.title='Overwater';var c=document.getElementById('cover');c.querySelector('b').textContent='Overwater';c.querySelector('span').textContent='Heading for the island…'}})();
 // the picture of the start page, before anything else is loaded: the beach at the time of day that is set
 (function(){var q=new URLSearchParams(location.search),m=q.get('menu'),p=document.getElementById('poster'),back=null,t='noon';
 if(m==='0'||(m!=='1'&&['view','bench','mode','demo','life','fps','tier','sound'].some(function(k){return q.has(k)})))document.documentElement.dataset.straight='1';
